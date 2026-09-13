@@ -6,7 +6,7 @@ import time
 
 from django.conf import settings
 from django.db.models import Count, Q
-from django.shortcuts import render
+from django.shortcuts import render, redirect, get_object_or_404
 from django.template.loader import render_to_string
 
 from django.http import HttpResponse
@@ -34,6 +34,8 @@ from .filters import (
     RecipeFilter, IngredientFilter, RecipeCategoryFilter,
     RecipeTopicFilter, RecipeBookFilter
 )
+from .forms import RecipeImportForm
+from .utils import PageFetcher, LLMParser, RecipeBuilder
 
 logger = logging.getLogger(__name__)
 BASE_DIR = getattr(settings, 'BASE_DIR', os.path.dirname(os.path.dirname(__file__)))
@@ -264,6 +266,109 @@ def export(request, book_id):
         f"Prince: {prince_error or 'not installed'}. "
         f"Install WeasyPrint system deps (pango, cairo, glib) via Homebrew, or install Prince from princexml.com."
     )
+
+
+# =============================================================================
+# Recipe Import (SRC-134)
+# =============================================================================
+
+
+def recipe_import(request):
+    """Import a recipe from a URL using LLM-powered extraction."""
+    if request.method == 'POST':
+        form = RecipeImportForm(request.POST)
+        if form.is_valid():
+            url = form.cleaned_data['url']
+            return _process_recipe_import(request, url)
+    else:
+        form = RecipeImportForm()
+
+    return render(request, 'data/recipe_import.html', {
+        'form': form,
+        'error': None,
+    })
+
+
+def _process_recipe_import(request, url):
+    """Process the recipe import: fetch, parse with LLM, build recipe."""
+    import logging
+    import traceback
+
+    logger = logging.getLogger('data.models')
+    logger.info(f"Recipe import started for URL: {url}")
+
+    # Step 1: Fetch the page
+    fetcher = PageFetcher(url)
+    fetch_result = fetcher.fetch()
+
+    if fetch_result.get('error'):
+        logger.warning(f"Page fetch failed for {url}: {fetch_result['error']}")
+        return render(request, 'data/recipe_import.html', {
+            'form': RecipeImportForm({'url': url}),
+            'error': f'Error fetching page: {fetch_result["error"]}',
+        })
+
+    # Step 2: Parse with LLM
+    text_content = fetch_result.get('text_content', '')
+    structured_data = fetch_result.get('structured_data', {})
+    image_url = fetch_result.get('image_url')
+
+    llm_parser = LLMParser(
+        content=text_content,
+        structured_data=structured_data,
+        image_url=image_url,
+        source_url=url,
+    )
+    llm_result = llm_parser.parse()
+
+    if llm_result.get('error'):
+        logger.warning(f"LLM parsing failed for {url}: {llm_result['error']}")
+        return render(request, 'data/recipe_import.html', {
+            'form': RecipeImportForm({'url': url}),
+            'error': f'Error parsing recipe: {llm_result["error"]}',
+        })
+
+    llm_data = llm_result.get('data', {})
+    if not llm_data:
+        return render(request, 'data/recipe_import.html', {
+            'form': RecipeImportForm({'url': url}),
+            'error': 'The LLM did not return any recipe data. Please try a different URL or enter the recipe manually.',
+        })
+
+    # Step 3: Build recipe
+    try:
+        recipe_builder = RecipeBuilder(llm_data, source_url=url)
+        recipe, created = recipe_builder.build()
+    except ValueError as e:
+        logger.warning(f"Recipe build failed for {url}: {e}")
+        return render(request, 'data/recipe_import.html', {
+            'form': RecipeImportForm({'url': url}),
+            'error': f'Invalid recipe data: {e}',
+        })
+    except Exception as e:
+        logger.error(f"Database error during recipe import for {url}: {e}", exc_info=True)
+        return render(request, 'data/recipe_import.html', {
+            'form': RecipeImportForm({'url': url}),
+            'error': f'Database error: {e}',
+        })
+
+    # Store source URL in session for the result page
+    request.session['import_source_url'] = url
+
+    logger.info(f"Recipe import completed: {recipe.name} (pk={recipe.id}, created={created})")
+
+    return redirect('data.views.recipe_import_result', recipe_id=recipe.id)
+
+
+def recipe_import_result(request, recipe_id):
+    """Show the result of a recipe import."""
+    recipe = get_object_or_404(Recipe, pk=recipe_id)
+    source_url = request.session.get('import_source_url', '')
+
+    return render(request, 'data/recipe_import_result.html', {
+        'recipe': recipe,
+        'source_url': source_url,
+    })
 
 
 # =============================================================================

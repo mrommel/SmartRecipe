@@ -29,6 +29,10 @@ urlpatterns = [
     path(r'recipes_export/<int:book_id>', views.recipes_export, name='data.views.recipes_export'),
     path(r'export/<int:book_id>/recipes/', views.export, name='data.views.export'),
 
+    # Recipe import (SRC-134)
+    path(r'recipe/import/', views.recipe_import, name='data.views.recipe_import'),
+    path(r'recipe/import/result/<int:recipe_id>/', views.recipe_import_result, name='data.views.recipe_import_result'),
+
     # API URLs
     path('', include(router.urls)),
 ]

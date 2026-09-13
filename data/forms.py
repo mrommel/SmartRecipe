@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django import forms
+from django.conf import settings
 import logging
 
 from django.urls import reverse
@@ -10,6 +11,25 @@ from .models import RecipeIngredientRelation, RecipeCategoryRelation, Recipe, In
     RecipeCategory, IngredientType, RecipeBook, RecipeBookRecipeRelation
 
 logger = logging.getLogger(__name__)
+
+
+class RecipeImportForm(forms.Form):
+    url = forms.URLField(
+        label='Recipe URL',
+        widget=forms.URLInput(attrs={
+            'placeholder': 'https://www.beispiel.de/rezept/xyz',
+            'class': 'import-url-input',
+            'required': True,
+        }),
+        help_text='Paste the URL of a recipe website to import.',
+    )
+
+    def clean_url(self):
+        url = self.cleaned_data.get('url', '')
+        max_length = getattr(settings, 'RECIPE_IMPORT_MAX_URL_LENGTH', 2048)
+        if len(url) > max_length:
+            raise forms.ValidationError(f'URL is too long (max {max_length} characters).')
+        return url
 
 
 class RecipeBookRecipeRelationInline(admin.TabularInline):

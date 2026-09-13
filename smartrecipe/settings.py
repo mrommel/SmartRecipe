@@ -205,3 +205,15 @@ STATIC_ROOT = os.path.join(BASE_DIR, 'smartrecipe')
 
 MEDIA_ROOT = os.path.join(PROJECT_PATH, '../data')
 MEDIA_URL = '/media/'
+
+# LLM Configuration (local Ollama instance)
+LLM_API_BASE = os.environ.get('LLM_API_BASE', 'http://127.0.0.1:8000/v1')
+LLM_API_KEY = os.environ.get('LLM_API_KEY', '829211')
+LLM_MODEL = os.environ.get('LLM_MODEL', 'llama3')
+LLM_TIMEOUT = int(os.environ.get('LLM_TIMEOUT', '30'))
+
+# Recipe import settings
+RECIPE_IMPORT_MAX_URL_LENGTH = 2048
+RECIPE_IMPORT_USER_AGENT = 'SmartRecipe/1.0 (+https://smartrecipe.local; import bot)'
+RECIPE_IMPORT_TIMEOUT = 15
+RECIPE_IMPORT_MAX_REDIRECTS = 5
