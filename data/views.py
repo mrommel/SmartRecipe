@@ -102,8 +102,11 @@ def topic(request, topic_id):
     except RecipeTopic.DoesNotExist:
         raise Http404("Topic does not exist")
 
+    other_topics = RecipeTopic.objects.filter(parentRecipeTopic=None).exclude(pk=topic_id)[:5]
+
     return render(request, 'data/topic.html', {
         'topic': topic_value,
+        'other_topics': other_topics,
     })
 
 

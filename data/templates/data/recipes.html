@@ -14,35 +14,25 @@
 {% endblock %}
 
 {% block content %}
-<div class="food_static_links">
-	<div class="artikel">
-		<div class="articleteaser" id="articleteaser_2">
-			<div class="articleteaser_group">
-				{% if recipe_list %}
-					{% for recipe in recipe_list %}
-						<!-- articleteaser single -->
-						<div class="articleteaser_single">
-							<a href="{{ recipe.url }}">
-								<div class="image">
-									<img src="{{ recipe.image_url }}" rel="amf:photo" name="slide" id="recipePreviewImage" class="recipePreviewImage" alt="{{ recipe.name }}" />
-								</div>
-							</a>
-							<div class="spitzmarke"></div>
-							<div class="headline">
-								<a href="{{ recipe.url }}">{{ recipe.name }}</a>
-							</div>
-							<div class="teasertext">{{ recipe.teaser }}</div>
-							<br>
-							<a href="{{ recipe.url }}">zum Rezept</a>
-							<div style="clear:both"></div>
-							<div class="line"></div>
-						</div>
-					{% endfor %}
-				{% else %}
-					<p>No recipes are available.</p>
-				{% endif %}
+{% if recipe_list %}
+	{% for recipe in recipe_list %}
+		<div class="articleteaser_single">
+			<a href="{{ recipe.url }}">
+				<div class="image">
+					<img src="{{ recipe.image_url }}" class="recipePreviewImage" alt="{{ recipe.name }}" />
+				</div>
+			</a>
+			<div class="headline">
+				<a href="{{ recipe.url }}">{{ recipe.name }}</a>
 			</div>
+			<div class="teasertext">{{ recipe.teaser }}</div>
+			<br>
+			<a href="{{ recipe.url }}">zum Rezept</a>
+			<div style="clear:both"></div>
+			<div class="line"></div>
 		</div>
-	</div>
-</div>
+	{% endfor %}
+{% else %}
+	<p>No recipes are available.</p>
+{% endif %}
 {% endblock %}
