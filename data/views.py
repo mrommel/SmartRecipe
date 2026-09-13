@@ -5,6 +5,7 @@ import tempfile
 import time
 
 from django.conf import settings
+from django.db.models import Count, Q
 from django.shortcuts import render
 from django.template.loader import render_to_string
 
@@ -12,7 +13,27 @@ from django.http import HttpResponse
 from django.http import Http404
 import json
 
-from .models import Recipe, RecipeTopic, RecipeCategory, Ingredient, RecipeIngredientRelation, RecipeBook
+from rest_framework import viewsets, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from rest_framework.permissions import DjangoModelPermissions, AllowAny
+
+from .models import (
+    Recipe, RecipeTopic, RecipeCategory, Ingredient,
+    RecipeIngredientRelation, RecipeBook, IngredientType,
+    RecipeCategoryRelation, RecipeTopicRelation,
+    RecipeBookRecipeRelation
+)
+from .serializers import (
+    RecipeSerializer, IngredientSerializer, IngredientTypeSerializer,
+    RecipeCategorySerializer, RecipeTopicSerializer, RecipeBookSerializer,
+    RecipeIngredientRelationSerializer, RecipeCategoryRelationSerializer,
+    RecipeTopicRelationSerializer
+)
+from .filters import (
+    RecipeFilter, IngredientFilter, RecipeCategoryFilter,
+    RecipeTopicFilter, RecipeBookFilter
+)
 
 logger = logging.getLogger(__name__)
 BASE_DIR = getattr(settings, 'BASE_DIR', os.path.dirname(os.path.dirname(__file__)))
@@ -243,3 +264,134 @@ def export(request, book_id):
         f"Prince: {prince_error or 'not installed'}. "
         f"Install WeasyPrint system deps (pango, cairo, glib) via Homebrew, or install Prince from princexml.com."
     )
+
+
+# =============================================================================
+# API ViewSets (SRC-136)
+# =============================================================================
+
+
+class RecipeViewSet(viewsets.ModelViewSet):
+    queryset = Recipe.objects.all()
+    serializer_class = RecipeSerializer
+    filterset_class = RecipeFilter
+    search_fields = ['name', 'teaser', 'description']
+    ordering_fields = ['name', 'time', 'calories', 'portions', 'created_at', 'updated_at']
+    permissions_classes = [DjangoModelPermissions]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        main_category = self.request.query_params.get('main_category', None)
+        if main_category == 'true':
+            qs = qs.filter(recipecategoryrelation__is_main=True).distinct()
+        return qs
+
+    @action(detail=True, methods=['get'], permission_classes=[AllowAny])
+    def ingredients(self, request, pk=None):
+        recipe = self.get_object()
+        ingredients = recipe.ingredients()
+        serializer = RecipeIngredientRelationSerializer(ingredients, many=True)
+        return Response(serializer.data)
+
+    @action(detail=True, methods=['get'], permission_classes=[AllowAny])
+    def categories(self, request, pk=None):
+        recipe = self.get_object()
+        categories = recipe.categories()
+        serializer = RecipeCategoryRelationSerializer(categories, many=True)
+        return Response(serializer.data)
+
+    @action(detail=False, methods=['get'], permission_classes=[AllowAny])
+    def by_ingredient(self, request):
+        ingredient_ids = request.query_params.get('ingredient', '')
+        if ingredient_ids:
+            ids = [int(i) for i in ingredient_ids.split(',')]
+            recipes = Recipe.objects.filter(
+                recipeingredientrelation__ingredient__id__in=ids
+            ).annotate(
+                match_count=Count('recipeingredientrelation__ingredient__id')
+            ).filter(match_count__gte=len(ids)).distinct()
+            serializer = self.get_serializer(recipes, many=True)
+            return Response(serializer.data)
+        return Response({'error': 'ingredient parameter required'}, status=400)
+
+
+class IngredientViewSet(viewsets.ModelViewSet):
+    queryset = Ingredient.objects.all()
+    serializer_class = IngredientSerializer
+    filterset_class = IngredientFilter
+    search_fields = ['name']
+    ordering_fields = ['name', 'important']
+    permissions_classes = [DjangoModelPermissions]
+
+    @action(detail=True, methods=['get'], permission_classes=[AllowAny])
+    def recipes(self, request, pk=None):
+        ingredient = self.get_object()
+        relations = ingredient.recipes()
+        recipe_ids = [r.recipe.id for r in relations]
+        recipes = Recipe.objects.filter(id__in=recipe_ids)
+        serializer = RecipeSerializer(recipes, many=True)
+        return Response(serializer.data)
+
+
+class IngredientTypeViewSet(viewsets.ModelViewSet):
+    queryset = IngredientType.objects.all()
+    serializer_class = IngredientTypeSerializer
+    search_fields = ['name']
+    ordering_fields = ['name']
+    permissions_classes = [DjangoModelPermissions]
+
+
+class RecipeCategoryViewSet(viewsets.ModelViewSet):
+    queryset = RecipeCategory.objects.all()
+    serializer_class = RecipeCategorySerializer
+    filterset_class = RecipeCategoryFilter
+    search_fields = ['name']
+    ordering_fields = ['name']
+    permissions_classes = [DjangoModelPermissions]
+
+    @action(detail=True, methods=['get'], permission_classes=[AllowAny])
+    def recipes(self, request, pk=None):
+        category = self.get_object()
+        relations = category.recipes()
+        recipes = [r.recipe for r in relations]
+        serializer = RecipeSerializer(recipes, many=True)
+        return Response(serializer.data)
+
+    @action(detail=False, methods=['get'], permission_classes=[AllowAny])
+    def tree(self, request):
+        root_categories = RecipeCategory.objects.filter(parentRecipeCategory=None)
+        serializer = self.get_serializer(root_categories, many=True)
+        return Response(serializer.data)
+
+
+class RecipeTopicViewSet(viewsets.ModelViewSet):
+    queryset = RecipeTopic.objects.all()
+    serializer_class = RecipeTopicSerializer
+    filterset_class = RecipeTopicFilter
+    search_fields = ['name']
+    ordering_fields = ['name']
+    permissions_classes = [DjangoModelPermissions]
+
+    @action(detail=True, methods=['get'], permission_classes=[AllowAny])
+    def recipes(self, request, pk=None):
+        topic = self.get_object()
+        relations = topic.recipes()
+        recipes = [r.recipe for r in relations]
+        serializer = RecipeSerializer(recipes, many=True)
+        return Response(serializer.data)
+
+
+class RecipeBookViewSet(viewsets.ModelViewSet):
+    queryset = RecipeBook.objects.all()
+    serializer_class = RecipeBookSerializer
+    filterset_class = RecipeBookFilter
+    search_fields = ['name']
+    ordering_fields = ['name']
+    permissions_classes = [DjangoModelPermissions]
+
+    @action(detail=True, methods=['get'], permission_classes=[AllowAny])
+    def recipes(self, request, pk=None):
+        book = self.get_object()
+        recipes = book.recipes()
+        serializer = RecipeSerializer(recipes, many=True)
+        return Response(serializer.data)

@@ -48,6 +48,9 @@ class IngredientType(models.Model):
 	def __str__(self):
 		return '%s' % self.name
 
+	def number_of_ingredients(self):
+		return self.ingredient_type.count()
+
 
 class Ingredient(models.Model):
 	"""
@@ -75,7 +78,7 @@ class Ingredient(models.Model):
 	def image_url(self):
 		return '/media/%s' % self.image.name
 
-	def receipts(self):
+	def recipes(self):
 		return RecipeIngredientRelation.objects.filter(ingredient=self)
 
 	def number_of_recipes(self):
@@ -144,6 +147,9 @@ class Recipe(models.Model):
 
 	def ingredients(self):
 		return RecipeIngredientRelation.objects.filter(recipe=self)
+
+	def topics(self):
+		return RecipeTopicRelation.objects.filter(recipe=self)
 
 	def steps(self):
 		steps = []

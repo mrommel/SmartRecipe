@@ -29,3 +29,14 @@ SmartRecipe is a personal recipe database: a single-app Django 6 project (Python
 - **Legacy code**: `__unicode__` methods, `allow_tags` attributes, commented-out DRF code in `data/serializers.py` and `smartrecipe/settings.py` — leave as-is unless asked.
 - Custom `{% define %}` template tag (`data/templatetags/define_action.py`) is used in the export template to track the current ingredient part.
 - `data/utils.py` provides tqdm progress-bar helpers used by management commands.
+
+## REST API (SRC-136)
+- **Base URL**: `/data/api/v1/` (registered via `DefaultRouter` in `data/urls.py`)
+- **Auth**: `DjangoModelPermissions` — users need explicit model-level permissions; use superusers in tests.
+- **Pagination**: `PageNumberPagination` with `PAGE_SIZE=20` (configured in `smartrecipe/settings.py`).
+- **Filtering**: `django-filter` backends; filter classes in `data/filters.py` (e.g. `RecipeFilter`, `IngredientFilter`).
+- **Serializers**: DRF `ModelSerializer` subclasses in `data/serializers.py`; model methods like `number_of_recipes` use `SerializerMethodField`.
+- **ViewSets**: DRF `ModelViewSet` subclasses in `data/views.py` with custom actions (`ingredients`, `categories`, `by_ingredient`, `recipes`, `tree`).
+- **Error handling**: custom exception handler in `data/exceptions.py` returns `status_code` in JSON responses.
+- **Model relation helpers**: `Recipe.categories()`, `Recipe.ingredients()`, `Recipe.topics()`, `Recipe.steps()`, `Recipe.countries()` return relation objects; `RecipeBook.recipes()`, `RecipeCategory.recipes()`, `RecipeTopic.recipes()` return lists of `Recipe` objects.
+- **Related field names**: Django auto-generates `recipecategoryrelation`, `recipeingredientrelation`, `recipetopicrelation`, `recipebookreciperelation` as reverse relation names — use these for ORM lookups, not the model method names.
