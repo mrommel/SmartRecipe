@@ -20,7 +20,7 @@ SmartRecipe is a personal recipe database: a single-app Django 6 project (Python
 - `make createsuperuser` — admin login is required for data entry
 
 ## Key patterns
-- **PDF export**: `data/views.py::export` shells out to the external `prince` binary, which fetches `/data/recipes_export/<book_id>` (Prince XML template `data/templates/data/recipes_export.html` + `data/static/data/style_print.css`) and writes `tmp.pdf`. Requires the server running on 8083 and `prince` installed/allowed (macOS Gatekeeper).
+- **PDF export**: `data/views.py::export` uses **WeasyPrint** to render HTML+CSS directly to PDF (no external Prince binary needed). The template `data/templates/data/recipes_export.html` is standard HTML5 (not XSL-FO), and `data/static/data/style_print.css` provides WeasyPrint-compatible page layouts, headers/footers, and page-break rules. Export URL: `/data/export/<book_id>/recipes/`.
 - **Recipe steps are fixed columns** `step0`–`step9` on `Recipe` (no dynamic step model); `Recipe.steps()` skips empty ones.
 - **Categories are a self-referencing tree** (`RecipeCategory.parentRecipeCategory`); `is_country=True` marks country-flag categories (flag image in `media/category/`).
 - **Ingredient amounts**: `RecipeIngredientRelation.amount` + single-letter `amount_type` code (K/G/L/M/T/E/S/…); display logic in `quantity()` is German.

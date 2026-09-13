@@ -1,13 +1,21 @@
 import datetime
+import logging
+import os
+import tempfile
 import time
 
+from django.conf import settings
 from django.shortcuts import render
+from django.template.loader import render_to_string
 
 from django.http import HttpResponse
 from django.http import Http404
 import json
 
 from .models import Recipe, RecipeTopic, RecipeCategory, Ingredient, RecipeIngredientRelation, RecipeBook
+
+logger = logging.getLogger(__name__)
+BASE_DIR = getattr(settings, 'BASE_DIR', os.path.dirname(os.path.dirname(__file__)))
 
 
 def index(request):
@@ -145,10 +153,88 @@ def recipes_export(request, book_id):
 
 
 def export(request, book_id):
+    try:
+        recipe_book = RecipeBook.objects.get(pk=book_id)
+    except RecipeBook.DoesNotExist:
+        raise Http404("RecipeBook does not exist")
 
-    import os
-    os.system(
-        f'prince --no-author-style --javascript -s http://127.0.0.1:8083/static/data/style_print.css?time={time.time()} http://127.0.0.1:8083/data/recipes_export/{book_id} -o tmp.pdf')
+    recipe_list = recipe_book.recipes()
+    category_list = RecipeCategory.objects.filter(parentRecipeCategory=None)
+    ingredient_list = Ingredient.objects.all()
 
-    image_data = open('tmp.pdf', "rb").read()
-    return HttpResponse(image_data, content_type='application/pdf')
+    context = {
+        'recipe_book': recipe_book,
+        'recipe_list': recipe_list,
+        'categories': category_list,
+        'ingredient_list': ingredient_list,
+    }
+
+    html_string = render_to_string('data/recipes_export.html', context)
+    base_url = request.build_absolute_uri('/')
+
+    weasyprint_error = None
+    prince_error = None
+
+    # Try WeasyPrint first
+    try:
+        from weasyprint import HTML
+        html = HTML(string=html_string, base_url=base_url)
+        pdf_file = html.write_pdf()
+        response = HttpResponse(pdf_file, content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename="{recipe_book.name}.pdf"'
+        return response
+    except ImportError as e:
+        weasyprint_error = f"not installed ({e})"
+        logger.warning("WeasyPrint not available, trying Prince fallback")
+    except Exception as e:
+        weasyprint_error = str(e)
+        logger.warning(f"WeasyPrint failed ({e}), trying Prince fallback")
+
+    # Prince fallback: render HTML to a temp file, then call prince CLI
+    try:
+        import subprocess
+
+        # Write HTML to a temp file
+        html_fd, html_path = tempfile.mkstemp(suffix='.html')
+        try:
+            with os.fdopen(html_fd, 'w') as f:
+                f.write(html_string)
+
+            pdf_fd, pdf_path = tempfile.mkstemp(suffix='.pdf')
+            os.close(pdf_fd)  # Close the fd, we only need the path
+            os.unlink(pdf_path)  # Remove the file, prince will create it
+
+            prince_cmd = [
+                'prince', '--no-author-style', '--javascript',
+                '-s', f'{os.path.join(BASE_DIR, "data/static/data/style_print.css")}?time={int(time.time())}',
+                html_path, '-o', pdf_path,
+            ]
+            result = subprocess.run(prince_cmd, capture_output=True, text=True)
+            if result.returncode != 0 or not os.path.exists(pdf_path):
+                raise RuntimeError(f"Prince exited with code {result.returncode}: {result.stderr}")
+
+            with open(pdf_path, "rb") as pf:
+                pdf_data = pf.read()
+
+            response = HttpResponse(pdf_data, content_type='application/pdf')
+            response['Content-Disposition'] = f'attachment; filename="{recipe_book.name}.pdf"'
+            return response
+
+        finally:
+            # Cleanup temp files
+            if os.path.exists(html_path):
+                os.unlink(html_path)
+            if os.path.exists(pdf_path):
+                os.unlink(pdf_path)
+
+    except Exception as e:
+        prince_error = str(e)
+        logger.error(f"PDF export failed for book {book_id}: WeasyPrint and Prince both unavailable", exc_info=True)
+
+    # Both engines failed
+    raise Http404(
+        f"PDF export failed: no PDF engine available. "
+        f"WeasyPrint: {weasyprint_error or 'not installed'}. "
+        f"Prince: {prince_error or 'not installed'}. "
+        f"Install WeasyPrint system deps (pango, cairo, glib) via Homebrew, or install Prince from princexml.com."
+    )
