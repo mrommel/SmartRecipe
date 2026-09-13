@@ -1,0 +1,19 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "smarttracking": {
+      "type": "local",
+      "command": [
+        "/Users/rom5be4/Prog/SmartTracking/.venv/bin/python3.12",
+        "/Users/rom5be4/Prog/SmartTracking/mcp_server.py",
+        "--stdio"
+      ],
+      "enabled": true,
+      "environment": {
+        "SMARTTRACKING_URL": "http://127.0.0.1:8092",
+        "TRACKING_API_TOKEN": "{env:TRACKING_API_TOKEN}",
+        "TRACKING_HTTP_TIMEOUT": "15"
+      }
+    }
+  }
+}

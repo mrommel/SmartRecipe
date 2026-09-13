@@ -10,3 +10,4 @@ forms.log
 venv
 *.pyc
 /data/media
+.venv

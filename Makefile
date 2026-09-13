@@ -1,5 +1,5 @@
 # define the name of the virtual environment directory
-VENV := venv
+VENV := .venv
 
 # default target, when make executed without arguments
 all: venv
