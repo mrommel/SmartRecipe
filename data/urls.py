@@ -23,7 +23,7 @@ urlpatterns = [
     path(r'recipes/', views.recipes, name='data.views.recipes'),
     re_path(r'^recipe/(?P<recipe_id>\d+)/(?P<recipe_name>.+)\.html$', views.recipe, name='data.views.recipe'),
     path(r'categories/', views.categories, name='data.views.categories'),
-    path(r'category/<int:category_id>', views.category, name='data.views.category'),
+    re_path(r'^category/(?P<category_id>\d+)/(?P<category_name>.+)\.html$', views.category, name='data.views.category'),
     path(r'topic/<int:topic_id>', views.topic, name='data.views.topic'),
 
     path(r'recipes_export/<int:book_id>', views.recipes_export, name='data.views.recipes_export'),

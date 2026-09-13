@@ -74,7 +74,7 @@ def recipe(request, recipe_id: int, recipe_name: str):
     })
 
 
-def category(request, category_id):
+def category(request, category_id: int, category_name: str):
     try:
         category_value = RecipeCategory.objects.get(pk=category_id)
     except RecipeCategory.DoesNotExist:
@@ -289,6 +289,7 @@ def recipe_import(request):
     return render(request, 'data/recipe_import.html', {
         'form': form,
         'error': None,
+        'now': datetime.datetime.now(),
     })
 
 
@@ -309,6 +310,7 @@ def _process_recipe_import(request, url):
         return render(request, 'data/recipe_import.html', {
             'form': RecipeImportForm({'url': url}),
             'error': f'Error fetching page: {fetch_result["error"]}',
+            'now': datetime.datetime.now(),
         })
 
     # Step 2: Parse with LLM
@@ -329,6 +331,7 @@ def _process_recipe_import(request, url):
         return render(request, 'data/recipe_import.html', {
             'form': RecipeImportForm({'url': url}),
             'error': f'Error parsing recipe: {llm_result["error"]}',
+            'now': datetime.datetime.now(),
         })
 
     llm_data = llm_result.get('data', {})
@@ -336,6 +339,7 @@ def _process_recipe_import(request, url):
         return render(request, 'data/recipe_import.html', {
             'form': RecipeImportForm({'url': url}),
             'error': 'The LLM did not return any recipe data. Please try a different URL or enter the recipe manually.',
+            'now': datetime.datetime.now(),
         })
 
     # Step 3: Build recipe
@@ -347,12 +351,14 @@ def _process_recipe_import(request, url):
         return render(request, 'data/recipe_import.html', {
             'form': RecipeImportForm({'url': url}),
             'error': f'Invalid recipe data: {e}',
+            'now': datetime.datetime.now(),
         })
     except Exception as e:
         logger.error(f"Database error during recipe import for {url}: {e}", exc_info=True)
         return render(request, 'data/recipe_import.html', {
             'form': RecipeImportForm({'url': url}),
             'error': f'Database error: {e}',
+            'now': datetime.datetime.now(),
         })
 
     # Store source URL in session for the result page
