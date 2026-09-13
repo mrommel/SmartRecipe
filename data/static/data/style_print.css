@@ -144,13 +144,17 @@ body {
   page-break-inside: avoid;
 }
 
-.toc ul.toc-list li:after {
-  content: leader('.') target-counter(attr(href), page);
-}
-
 .toc ul.toc-list li a {
   text-decoration: none;
   color: #000;
+  display: block;
+}
+
+/* The href lives on the inner <a>, so the leader + page number must be
+   generated on the anchor (attr(href) is only available on the element that
+   actually carries the attribute). */
+.toc ul.toc-list li a:after {
+  content: leader('.') target-counter(attr(href), page);
 }
 
 .bookbody {

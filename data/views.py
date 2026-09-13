@@ -179,7 +179,12 @@ def export(request, book_id):
     try:
         from weasyprint import HTML
         html = HTML(string=html_string, base_url=base_url)
-        pdf_file = html.write_pdf()
+        # presentational_hints=True makes WeasyPrint honor HTML presentational
+        # attributes such as <img width/height>. Without it, images render at
+        # their intrinsic pixel size (e.g. 800px), blowing up the layout and
+        # spreading each recipe across several pages. Prince honored these
+        # attributes by default, so this keeps parity with the previous export.
+        pdf_file = html.write_pdf(presentational_hints=True)
         response = HttpResponse(pdf_file, content_type='application/pdf')
         response['Content-Disposition'] = f'attachment; filename="{recipe_book.name}.pdf"'
         return response
