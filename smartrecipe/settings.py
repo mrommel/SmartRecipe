@@ -209,7 +209,7 @@ MEDIA_URL = '/media/'
 # LLM Configuration (local Ollama instance)
 LLM_API_BASE = os.environ.get('LLM_API_BASE', 'http://127.0.0.1:8000/v1')
 LLM_API_KEY = os.environ.get('LLM_API_KEY', '829211')
-LLM_MODEL = os.environ.get('LLM_MODEL', 'llama3')
+LLM_MODEL = os.environ.get('LLM_MODEL', 'Qwen3.6-35B-A3B-UD-MLX-4bit')
 LLM_TIMEOUT = int(os.environ.get('LLM_TIMEOUT', '30'))
 
 # Recipe import settings

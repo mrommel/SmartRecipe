@@ -328,6 +328,7 @@ def _process_recipe_import(request, url):
 
     if llm_result.get('error'):
         logger.warning(f"LLM parsing failed for {url}: {llm_result['error']}")
+        logger.warning(llm_result)
         return render(request, 'data/recipe_import.html', {
             'form': RecipeImportForm({'url': url}),
             'error': f'Error parsing recipe: {llm_result["error"]}',

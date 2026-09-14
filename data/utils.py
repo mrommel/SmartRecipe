@@ -372,7 +372,7 @@ class LLMParser:
                 'Authorization': f'Bearer {self.api_key}',
             }
             resp = requests.post(
-                f'{self.api_base}/completions',
+                f'{self.api_base}/chat/completions',
                 json=payload, headers=headers, timeout=self.timeout
             )
             resp.raise_for_status()
