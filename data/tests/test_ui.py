@@ -1,5 +1,6 @@
 from bs4 import BeautifulSoup
 from django.contrib.auth.models import User
+from django.contrib.staticfiles import finders
 from django.test import TestCase
 
 from data.models import (Recipe, RecipeCategory, RecipeTopic, Ingredient,
@@ -61,6 +62,7 @@ class PublicPageStyleTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 soup = BeautifulSoup(response.content, 'html.parser')
                 self.assertIn('/static/data/css/site.css', [link.get('href') for link in soup.select('link[rel="stylesheet"]')])
+                self.assertEqual(soup.select_one('link[rel="icon"]')['href'], '/static/data/images/favicon.ico')
                 self.assertIsNotNone(soup.select_one('main#main-content'))
                 self.assertIsNotNone(soup.select_one('meta[name="viewport"]'))
                 self.assertNotIn('/media/None', response.content.decode())
@@ -72,6 +74,14 @@ class PublicPageStyleTests(TestCase):
                 self.assertContains(response, 'Blueberry Cake')
 
         self.assertEqual(self.topic.url(), f'/data/topic/{self.topic.pk}')
+
+    def test_favicon_uses_static_asset(self):
+        self.assertIsNotNone(finders.find('data/images/favicon.ico'))
+        self.assertRedirects(
+            self.client.get('/favicon.ico'),
+            '/static/data/images/favicon.ico',
+            fetch_redirect_response=False,
+        )
 
     def test_import_page_uses_shared_style(self):
         response = self.client.get('/data/recipe/import/')
