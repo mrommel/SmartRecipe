@@ -4,7 +4,7 @@
 
 A personal recipe database built with Django — featuring a public-facing recipe website, ingredient search, category browsing, and PDF recipe-book export.
 
-**Tech Stack:** Django 6.1 · Python 3.12 · SQLite · Prince PDF · Pillow
+**Tech Stack:** Django 6.1 · Python 3.12 · SQLite · WeasyPrint · Pillow
 
 [![Django](https://img.shields.io/badge/Django-6.1-092E20?style=flat-square&logo=django)](https://www.djangoproject.com/)
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python)](https://www.python.org/)
@@ -21,7 +21,7 @@ SmartRecipe is a single-app Django project that serves as a personal recipe coll
 - **Public recipe website** — browse, search, and view recipes
 - **Ingredient-based search** — find recipes by ingredients
 - **Category & topic browsing** — hierarchical category tree with country flags
-- **PDF recipe-book export** — compile selected recipes into a printable PDF using Prince
+- **PDF recipe-book export** — compile selected recipes into a printable PDF using WeasyPrint
 - **Django admin data entry** — full CRUD via the Django admin interface
 
 ## ✨ Features
@@ -45,9 +45,13 @@ SmartRecipe is a single-app Django project that serves as a personal recipe coll
 - **Category/topic browsing** — navigate by hierarchical categories
 
 ### PDF Export
-- Compile a recipe book into a formatted PDF using the [Prince XML](https://www.princexml.com/) engine
+- Compile a recipe book into a formatted PDF using WeasyPrint (with Prince as a fallback)
 - Styled with custom print CSS (`data/static/data/style_print.css`)
 - Triggered via `/data/export/<book_id>/recipes/`
+
+### Public HTML styles
+- `data/templates/base.html` and `data/static/data/css/site.css` define the shared responsive layout and blue palette.
+- `data/static/data/css/recipe.css` styles recipe details; `data/static/data/style_print.css` styles both the book preview and its PDF.
 
 ## 🏗️ Architecture
 
@@ -95,8 +99,7 @@ SmartRecipe/
 ### Prerequisites
 
 - **Python 3.12**
-- **Prince XML** — required for PDF export (install via [princexml.com](https://www.princexml.com/))
-- **macOS**: Allow Prince in System Settings → Privacy & Security if Gatekeeper blocks it
+- **WeasyPrint** — installed with the Python requirements for PDF export
 
 ### Installation
 
@@ -142,8 +145,9 @@ The project uses a local `.venv` directory. All `make` targets automatically act
 | `/data/recipes/` | `recipes` | Full recipe listing |
 | `/data/recipe/<id>/<name>.html` | `recipe` | Individual recipe detail page |
 | `/data/categories/` | `categories` | Root categories listing |
-| `/data/category/<id>` | `category` | Recipes in a category |
+| `/data/category/<id>/<name>.html` | `category` | Recipes in a category |
 | `/data/topic/<id>` | `topic` | Recipes in a topic |
+| `/data/recipe/import/` | `recipe_import` | Import a recipe from a URL |
 | `/data/recipes_export/<book_id>` | `recipes_export` | HTML preview of the selected recipe book |
 | `/data/export/<book_id>/recipes/` | `export` | Download the selected recipe book as a PDF |
 

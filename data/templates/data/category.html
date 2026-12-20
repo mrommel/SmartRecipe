@@ -1,67 +1,19 @@
 {% extends "base.html" %}
-
-{% load static %}
-{% load i18n %}
-
-{% block scripts %}
-<style>
-.suchergebnis .foto img {
-	width: 80px;
-}
-#rezepteingabe.suchergebnis dd a .file {
-	width: 135px;
-}
-</style>
-{% endblock %}
-
-
+{% block title %}{{ category.name }}{% endblock %}
 {% block content %}
-
-<div class="container_symfony">
-	<div id="rezepteingabe" class="suchergebnis">
-		<div class="h2 floatLeft displayInlineItem">Rezepte</div>
-		<br class="clearboth">
-		<div class="bold midGrey">{{ recipes|length }} Ergebnisse in der Kategorie
-			<span class="black">"{{ category.name }}"</span>
-		</div>
-		<br>
-		<br class="clearboth">
-		<div id="suchErgRezHeader">Rezepte</div>
-						
-		<br class="clearboth">
-
-		<ul>
-			<li>
-				<dl id="suchErgHeader">
-					<dd class="floatLeft rezept"><a class="red" href="{{ category.url }}?sort=name">Rezeptname</a></dd>
-					<dd class="floatLeft foto"><a class="red" href="{{ category.url }}?sort=photo">Foto</a></dd>
-					<dd>Zeit</dd>
-					<dd><a class="red" href="{{ category.url }}?sort=date">Datum</a></dd>
-					<dd><br class="clearboth"></dd>
-				</dl>
-			</li>
-
-			{% for recipe in recipes %}
-			<li>
-				<dl id="suchErgZeile">
-					<dd class="rezept">
-						<a class="headline" href="{{ recipe.recipe.url }}">{{ recipe.recipe.name }}</a>
-					</dd>
-					<dd class="foto">
-						<a class="" href="{{ recipe.recipe.url }}">
-							<img alt="{{ recipe.recipe.name }}" class="img3" id="recipePreviewImage" src="{{ recipe.recipe.image_url }}">
-						</a>
-						<div class="clearboth"></div>
-					</dd>
-					<dd class="time">{{ recipe.recipe.time }}</dd>
-					<dd class="date">{{ recipe.recipe.created_at | date:"d.m.Y" }}</dd>
-				</dl>
-			</li>
-			{% endfor %}
-			
-		</ul>
-		<br class="clearboth">
-	</div>
-</div>
-
+<header class="page-intro page-intro-compact">
+    <a class="back-link" href="{% url 'data.views.categories' %}">&larr; Alle Kategorien</a>
+    <span class="eyebrow">Kategorie</span>
+    <h1>{{ category.name }}</h1>
+    <p>{{ recipes|length }} Rezepte in dieser Kategorie</p>
+</header>
+{% if recipes %}
+    <div class="recipe-grid">
+        {% for relation in recipes %}
+            {% include "data/_recipe_card.html" with recipe=relation.recipe only %}
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="empty-state">In dieser Kategorie gibt es noch keine Rezepte.</p>
+{% endif %}
 {% endblock %}

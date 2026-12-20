@@ -1,51 +1,43 @@
 {% extends "base.html" %}
-
-{% load static %}
-{% load i18n %}
-
-{% block scripts %}
-<style>
-	img.recipePreviewImage { 
-		width: 140px;
-	}
-</style>
-{% endblock %}
-
+{% block title %}Startseite{% endblock %}
+{% block main_class %}with-sidebar{% endblock %}
 {% block content %}
-{% if recipe_list %}
-	{% for recipe in recipe_list %}
-		<div class="articleteaser_single">
-			<a href="{{ recipe.url }}">
-				<div class="image">
-					<img src="{{ recipe.image_url }}" class="recipePreviewImage" alt="{{ recipe.name }}" />
-				</div>
-			</a>
-			<div class="headline">
-				<a href="{{ recipe.url }}">{{ recipe.name }}</a>
-			</div>
-			<div class="teasertext">{{ recipe.teaser }}</div>
-			<br>
-			<a href="{{ recipe.url }}">zum Rezept</a>
-			<div style="clear:both"></div>
-			<div class="line"></div>
-		</div>
-	{% endfor %}
-{% else %}
-	<p>No recipes are available.</p>
-{% endif %}
+<section class="page-intro">
+    <span class="eyebrow">Deine Rezeptsammlung</span>
+    <h1>Was kochen wir heute?</h1>
+    <p>Lieblingsrezepte entdecken, sammeln und immer wieder neu genießen.</p>
+    <a class="button button-primary" href="{% url 'data.views.recipes' %}">Alle Rezepte entdecken <span aria-hidden="true">&rarr;</span></a>
+</section>
+<section class="listing-section" aria-labelledby="latest-recipes">
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">Aus der Sammlung</span>
+            <h2 id="latest-recipes">Unsere Rezepte</h2>
+        </div>
+    </div>
+    {% if recipe_list %}
+        <div class="recipe-grid">
+            {% for recipe in recipe_list %}
+                {% include "data/_recipe_card.html" with recipe=recipe only %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="empty-state">Noch keine Rezepte vorhanden.</p>
+    {% endif %}
+</section>
 {% endblock %}
-
 {% block sidebar %}
-<div id="food_static_rechts">
-	<div class="sidebar_linklist">
-		<div class="headline">Unsere Top Themen</div>
-		{% if topic_list %}
-			{% for topic in topic_list %}
-				<div class="link"><a href="{{ topic.url }}">{{ topic.name }}</a></div>
-			{% endfor %}
-		{% else %}
-			<p>No topics are available.</p>
-		{% endif %}
-	</div>
-</div>
+<aside class="site-sidebar" aria-label="Themen">
+    <span class="eyebrow">Inspiration</span>
+    <h2>Themen entdecken</h2>
+    {% if topic_list %}
+        <ul class="sidebar-links">
+            {% for topic in topic_list %}
+                <li><a href="{{ topic.url }}">{{ topic.name }} <span aria-hidden="true">&rarr;</span></a></li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Weitere Themen folgen bald.</p>
+    {% endif %}
+</aside>
 {% endblock %}

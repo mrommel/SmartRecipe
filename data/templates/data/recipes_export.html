@@ -9,6 +9,11 @@
     <link rel="stylesheet" href="{% static 'data/style_print.css' %}">
 </head>
 <body>
+    <div class="book-preview-bar">
+        <a href="{% url 'data.views.recipes' %}">&larr; Alle Rezepte</a>
+        <span>{{ recipe_book.name }} &middot; Vorschau</span>
+        <a class="book-download" href="{% url 'data.views.export' recipe_book.pk %}">PDF herunterladen</a>
+    </div>
     <div class="titlepage">
         <img src="{% static 'data/images/title_recipes.jpg' %}" alt="">
         <div class="date">{% now "j.F Y" %}</div>

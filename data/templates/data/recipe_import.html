@@ -1,94 +1,21 @@
 {% extends "base.html" %}
-
-{% load static %}
-{% load i18n %}
-
-{% block scripts %}
-<style>
-    .import-container {
-        max-width: 600px;
-        margin: 20px auto;
-        padding: 20px;
-        background: #fff;
-        border: 1px solid #ddd;
-        border-radius: 4px;
-    }
-    .import-container h1 {
-        margin-top: 0;
-        font-size: 1.5em;
-    }
-    .import-form {
-        margin: 20px 0;
-    }
-    .import-form label {
-        display: block;
-        margin-bottom: 5px;
-        font-weight: bold;
-    }
-    .import-form input[type="url"] {
-        width: 100%;
-        padding: 8px;
-        border: 1px solid #ccc;
-        border-radius: 3px;
-        box-sizing: border-box;
-    }
-    .import-form .help-text {
-        font-size: 0.9em;
-        color: #666;
-        margin: 5px 0 15px;
-    }
-    .import-form .submit-btn {
-        padding: 10px 20px;
-        background: #007bff;
-        color: #fff;
-        border: none;
-        border-radius: 3px;
-        cursor: pointer;
-        font-size: 1em;
-    }
-    .import-form .submit-btn:hover {
-        background: #0056b3;
-    }
-    .error-message {
-        background: #f8d7da;
-        color: #721c24;
-        padding: 10px 15px;
-        border: 1px solid #f5c6cb;
-        border-radius: 3px;
-        margin-bottom: 15px;
-    }
-    .info-box {
-        background: #d1ecf1;
-        color: #0c5460;
-        padding: 10px 15px;
-        border: 1px solid #bee5eb;
-        border-radius: 3px;
-        margin-top: 15px;
-        font-size: 0.9em;
-    }
-</style>
-{% endblock %}
-
+{% block title %}Rezept importieren{% endblock %}
 {% block content %}
+<header class="page-intro page-intro-compact">
+    <span class="eyebrow">Neues Rezept</span>
+    <h1>Rezept importieren</h1>
+    <p>Ein Link genügt: Wir bereiten das Rezept zur Überprüfung im Admin-Bereich vor.</p>
+</header>
 <div class="import-container">
-    <h1>Recipe from URL Importieren</h1>
-
-    {% if error %}
-    <div class="error-message">
-        {{ error }}
-    </div>
-    {% endif %}
-
+    {% if error %}<div class="error-message" role="alert">{{ error }}</div>{% endif %}
     <form method="post" class="import-form">
         {% csrf_token %}
         <label for="{{ form.url.id_for_label }}">{{ form.url.label }}</label>
         {{ form.url }}
+        {{ form.url.errors }}
         <p class="help-text">{{ form.url.help_text }}</p>
-        <input type="submit" value="Recipe Importieren" class="submit-btn">
+        <button type="submit" class="button button-primary">Rezept importieren <span aria-hidden="true">&rarr;</span></button>
     </form>
-
-    <div class="info-box">
-        Das Recipe wird von der KI analysiert und als Entwurf gespeichert, damit es im Admin-Bereich ueberprueft werden kann.
-    </div>
+    <p class="info-box">Das Rezept wird analysiert und als Entwurf gespeichert. Bitte prüfe die Angaben anschließend im Admin-Bereich.</p>
 </div>
 {% endblock %}

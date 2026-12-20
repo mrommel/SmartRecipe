@@ -1,38 +1,18 @@
 {% extends "base.html" %}
-
-{% load static %}
-{% load i18n %}
-
 {% block title %}Rezepte{% endblock %}
-
-{% block scripts %}
-<style>
-	img.recipePreviewImage { 
-		width: 140px;
-	}
-</style>
-{% endblock %}
-
 {% block content %}
+<header class="page-intro page-intro-compact">
+    <span class="eyebrow">Stöbern & entdecken</span>
+    <h1>Alle Rezepte</h1>
+    <p>Von der schnellen Idee bis zum Lieblingsgericht.</p>
+</header>
 {% if recipe_list %}
-	{% for recipe in recipe_list %}
-		<div class="articleteaser_single">
-			<a href="{{ recipe.url }}">
-				<div class="image">
-					<img src="{{ recipe.image_url }}" class="recipePreviewImage" alt="{{ recipe.name }}" />
-				</div>
-			</a>
-			<div class="headline">
-				<a href="{{ recipe.url }}">{{ recipe.name }}</a>
-			</div>
-			<div class="teasertext">{{ recipe.teaser }}</div>
-			<br>
-			<a href="{{ recipe.url }}">zum Rezept</a>
-			<div style="clear:both"></div>
-			<div class="line"></div>
-		</div>
-	{% endfor %}
+    <div class="recipe-grid">
+        {% for recipe in recipe_list %}
+            {% include "data/_recipe_card.html" with recipe=recipe only %}
+        {% endfor %}
+    </div>
 {% else %}
-	<p>No recipes are available.</p>
+    <p class="empty-state">Noch keine Rezepte vorhanden.</p>
 {% endif %}
 {% endblock %}

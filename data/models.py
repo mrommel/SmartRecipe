@@ -5,6 +5,7 @@ import logging
 from html import escape
 
 from django.db import models
+from django.urls import reverse
 from django.utils.safestring import mark_safe, SafeString
 
 # Get an instance of a logger
@@ -453,7 +454,7 @@ class RecipeTopic(models.Model):
 
 	def url(self):
 		if self.name is not None:
-			return '/data/topic/%d/%s.html' % (self.id, self.name.replace(' ', '_').lower())
+			return reverse('data.views.topic', args=[self.id])
 		else:
 			return '-'
 

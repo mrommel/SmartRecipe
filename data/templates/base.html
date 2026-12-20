@@ -1,113 +1,42 @@
-{% load i18n %}
+{% load static i18n %}
 {% get_current_language as page_language %}
-<!DOCTYPE HTML>
+<!DOCTYPE html>
 <html lang="{{ page_language }}">
 <head>
-    {% load static %}
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Startpage{% endblock %} - SmartRecipe</title>
-    <link rel="stylesheet" type="text/css" href="{% static 'data/css/default.css' %}" />
-    <link rel="stylesheet" type="text/css" href="{% static 'data/css/rebrush.css' %}" />
-    <style type="text/css">
-        ul#navmenu a {
-            font: ultra-condensed 22px 'Source Sans Pro', Helvetica, arial, sans-serif;
-        }
-        #site-title {
-            font: bold 24px 'Source Sans Pro', Helvetica, arial, sans-serif;
-            color: #333;
-            text-decoration: none;
-            display: inline-block;
-        }
-        #site-title:hover {
-            text-decoration: underline;
-        }
-        #navmenu {
-            list-style: none;
-            margin: 0;
-            padding: 0;
-        }
-        #navmenu > li {
-            display: inline-block;
-            margin-right: 20px;
-        }
-        #navmenu > li > a {
-            text-decoration: none;
-            color: #333;
-        }
-        #navmenu > li > a:hover {
-            text-decoration: underline;
-        }
-        #personal-bar {
-            list-style: none;
-            margin: 0;
-            padding: 0;
-            float: right;
-        }
-        #personal-bar li {
-            display: inline-block;
-            margin-left: 10px;
-        }
-        #bottom {
-            margin-top: 40px;
-            padding: 20px 0;
-            border-top: 1px solid #ccc;
-            text-align: center;
-            color: #666;
-        }
-        #bottom a {
-            color: #666;
-        }
-    </style>
-    {% block scripts %}
-    {% endblock %}
+    <title>{% block title %}Startseite{% endblock %} - SmartRecipe</title>
+    <link rel="stylesheet" href="{% static 'data/css/site.css' %}">
+    {% block scripts %}{% endblock %}
 </head>
 <body>
-    <div id="adsWrapper" class="wrapper">
-        <div id="maindiv">
-            <div id="header">
-                <a href="{% url 'index' %}" id="site-title">SmartRecipe</a>
-                <div id="topnavi">
-                    <ul id="personal-bar">
-                        <li><a href="/admin/data/recipe/add/">Rezept eingeben</a></li>
-                        <li><a href="/admin" class="arrow" onfocus="if(this.blur)this.blur()" id="loginLink" target="_blank">Admin</a></li>
-                    </ul>
-                    <div class="clear"></div>
-                </div>
-
-                <ul id="navmenu" style="z-index: 11000;">
-                    <li><a href="{% url 'data.views.recipes' %}">Rezepte</a></li>
-                    <li><a href="{% url 'data.views.categories' %}">Kategorien</a></li>
-                </ul>
-
-                <div class="clear"></div>
-            </div>
-
-            <!-- Content -->
-            <div class="container_other">
-                <div id="contentLeft">
-                    {% block content %}
-                    {% endblock %}
-                </div>
-            </div>
-
-            <div class="sidebar_other">
-                <div id="contentRight" class="floatLeft">
-                    {% block sidebar %}
-                    {% endblock %}
-                </div>
-            </div>
-            <!-- /Content -->
-
-            <div class="clear"></div>
-
-            <!-- Footer -->
-            <div id="bottom">
-                <div id="footer">
-                    <p>&copy; SmartRecipe {{ now|date:"Y" }}</p>
-                </div>
-            </div>
-            <!-- /Footer -->
+    <a class="skip-link" href="#main-content">Zum Inhalt springen</a>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a class="site-brand" href="{% url 'index' %}" aria-label="SmartRecipe Startseite">
+                <span class="brand-mark" aria-hidden="true">S</span>
+                <span>Smart<span class="brand-accent">Recipe</span></span>
+            </a>
+            <nav class="site-nav" aria-label="Hauptnavigation">
+                <a href="{% url 'data.views.recipes' %}">Rezepte</a>
+                <a href="{% url 'data.views.categories' %}">Kategorien</a>
+                <a href="{% url 'data.views.recipe_import' %}">Rezept importieren</a>
+            </nav>
+            <a class="header-admin" href="/admin/">Verwaltung <span aria-hidden="true">&rarr;</span></a>
         </div>
-    </div>
+    </header>
+
+    <main id="main-content" class="site-main {% block main_class %}{% endblock %}">
+        <div class="page-content">{% block content %}{% endblock %}</div>
+        {% block sidebar %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span class="footer-brand">SmartRecipe</span>
+            <span>Rezepte sammeln. Gutes teilen.</span>
+            <span>&copy; {% now "Y" %}</span>
+        </div>
+    </footer>
 </body>
 </html>

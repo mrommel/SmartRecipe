@@ -106,6 +106,7 @@ def topic(request, topic_id):
 
     return render(request, 'data/topic.html', {
         'topic': topic_value,
+        'recipes': topic_value.recipes(),
         'other_topics': other_topics,
     })
 

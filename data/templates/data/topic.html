@@ -1,65 +1,34 @@
 {% extends "base.html" %}
-
-{% load static %}
-{% load i18n %}
-
-{% block scripts %}
-<style type="text/css">
-.cell {
-  margin: 0px;
-  padding: 0px;
-  float: left;
-  width:112px;
-  height: 40px;
-  text-align: center;
-  overflow: hidden;
-}
-.cell-container {
-  text-align: center;
-}
-@media print {
-  .outer-cell-container { display: none; }
-}
-</style>
-{% endblock %}
-
+{% block title %}{{ topic.name }}{% endblock %}
+{% block main_class %}with-sidebar{% endblock %}
 {% block content %}
-<div id="contentLeft">
-	<div class="subheader2" id="nointelliTXT">
-	    <div class="spitzmarke">{{ topic.name }}</div>
-	</div>
-	<div class="clearboth"></div>
-    <div id="content-teaser" class="floatLeft">
-     	<div class="artikel">        
-     		<h1 class="h2-artikel-detail" id="nointelliTXT">{{ topic.name }}</h1>
-     		<div class="clearboth"></div>
-				<div class="special">
-					<h2 class="h3">Rezepte</h2>
-					<div class="articleteaser_group">
-						<!-- articleteaser single -->
-						<div class="articleteaser_single">
-							<div class="headline">
-								<a href="#">Keine Rezepte gefunden</a>
-							</div>
-							<div class="teasertext">Die Kategorie "{{ topic.name }}" hat noch keine Rezepte.</div>
-							<div style="clear:both"></div>
-							<div class="line"></div>
-						</div>
-						<!-- articleteaser single -->
-					</div>
-				</div>
-      	</div>
-  	</div>
-</div>
+<header class="page-intro page-intro-compact">
+    <span class="eyebrow">Thema</span>
+    <h1>{{ topic.name }}</h1>
+    <p>Rezepte und Ideen zu diesem Thema.</p>
+</header>
+{% if recipes %}
+    <div class="recipe-grid">
+        {% for relation in recipes %}
+            {% include "data/_recipe_card.html" with recipe=relation.recipe only %}
+        {% endfor %}
+    </div>
+{% else %}
+    <p class="empty-state">Zu diesem Thema gibt es noch keine Rezepte.</p>
+{% endif %}
 {% endblock %}
-
 {% block sidebar %}
-<div id="food_static_rechts">
-	<div class="sidebar_linklist">
-		<div class="headline">Weitere Themen</div>
-		{% for other_topic in other_topics %}
-			<div class="link"><a href="{{ other_topic.url }}">{{ other_topic.name }}</a></div>
-		{% endfor %}
-	</div>
-</div>
+<aside class="site-sidebar" aria-label="Weitere Themen">
+    <span class="eyebrow">Weiterstöbern</span>
+    <h2>Weitere Themen</h2>
+    {% if other_topics %}
+        <ul class="sidebar-links">
+            {% for other_topic in other_topics %}
+                <li><a href="{{ other_topic.url }}">{{ other_topic.name }} <span aria-hidden="true">&rarr;</span></a></li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Weitere Themen folgen bald.</p>
+    {% endif %}
+</aside>
 {% endblock %}

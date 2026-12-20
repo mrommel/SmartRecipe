@@ -265,6 +265,40 @@ class RecipePageLayoutTests(TestCase):
         self.assertIn('Salt', names[1])
 
 
+class PublicPageStyleTests(TestCase):
+    def setUp(self):
+        self.recipe = Recipe.objects.create(name="Blueberry Cake", portions=4, time=30)
+        self.category = RecipeCategory.objects.create(name="Desserts")
+        self.topic = RecipeTopic.objects.create(name="Baking")
+        RecipeCategoryRelation.objects.create(recipe=self.recipe, recipeCategory=self.category)
+        RecipeTopicRelation.objects.create(recipe=self.recipe, recipeTopic=self.topic)
+
+    def test_listing_pages_share_style_and_working_recipe_links(self):
+        for path in ('/data/', '/data/recipes/', '/data/categories/',
+                     self.category.url(), self.topic.url()):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                soup = BeautifulSoup(response.content, 'html.parser')
+                self.assertIn('/static/data/css/site.css', [link.get('href') for link in soup.select('link[rel="stylesheet"]')])
+                self.assertIsNotNone(soup.select_one('main#main-content'))
+                self.assertIsNotNone(soup.select_one('meta[name="viewport"]'))
+                self.assertNotIn('/media/None', response.content.decode())
+
+        for path in ('/data/', '/data/recipes/', self.category.url(), self.topic.url()):
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertContains(response, self.recipe.url())
+                self.assertContains(response, 'Blueberry Cake')
+
+        self.assertEqual(self.topic.url(), f'/data/topic/{self.topic.pk}')
+
+    def test_import_page_uses_shared_style(self):
+        response = self.client.get('/data/recipe/import/')
+        self.assertContains(response, '/static/data/css/site.css')
+        self.assertContains(response, 'Recipe URL')
+
+
 # =============================================================================
 # API Tests (SRC-136)
 # =============================================================================
