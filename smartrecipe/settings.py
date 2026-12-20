@@ -207,10 +207,10 @@ MEDIA_ROOT = os.path.join(PROJECT_PATH, '../data')
 MEDIA_URL = '/media/'
 
 # LLM Configuration (local Ollama instance)
-LLM_API_BASE = os.environ.get('LLM_API_BASE', 'http://127.0.0.1:8000/v1')
-LLM_API_KEY = os.environ.get('LLM_API_KEY', '829211')
-LLM_MODEL = os.environ.get('LLM_MODEL', 'Qwen3.6-35B-A3B-UD-MLX-4bit')
-LLM_TIMEOUT = int(os.environ.get('LLM_TIMEOUT', '30'))
+SPLASH_API_BASE = os.environ.get('SPLASH_API_BASE', 'http://127.0.0.1:11435/v1')
+SPLASH_API_KEY = os.environ.get('SPLASH_API_KEY', '829211')
+SPLASH_MODEL = os.environ.get('SPLASH_MODEL', 'unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL')
+SPLASH_TIMEOUT = int(os.environ.get('SPLASH_TIMEOUT', '30'))
 
 # Recipe import settings
 RECIPE_IMPORT_MAX_URL_LENGTH = 2048

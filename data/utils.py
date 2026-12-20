@@ -342,10 +342,10 @@ class LLMParser:
         self.structured_data = structured_data or {}
         self.image_url = image_url
         self.source_url = source_url
-        self.api_base = getattr(settings, 'LLM_API_BASE', 'http://127.0.0.1:8000/v1')
-        self.api_key = getattr(settings, 'LLM_API_KEY', '829211')
-        self.model = getattr(settings, 'LLM_MODEL', 'llama3')
-        self.timeout = getattr(settings, 'LLM_TIMEOUT', 30)
+        self.api_base = getattr(settings, 'SPLASH_API_BASE', 'http://127.0.0.1:11435/v1')
+        self.api_key = getattr(settings, 'SPLASH_API_KEY', '829211')
+        self.model = getattr(settings, 'SPLASH_MODEL', 'unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL')
+        self.timeout = getattr(settings, 'SPLASH_TIMEOUT', 30)
 
     def parse(self) -> dict:
         """Send content to the LLM and return parsed recipe data.
