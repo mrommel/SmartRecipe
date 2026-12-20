@@ -144,8 +144,8 @@ The project uses a local `.venv` directory. All `make` targets automatically act
 | `/data/categories/` | `categories` | Root categories listing |
 | `/data/category/<id>` | `category` | Recipes in a category |
 | `/data/topic/<id>` | `topic` | Recipes in a topic |
-| `/data/recipes_export/<book_id>` | `recipes_export` | XML template for PDF generation |
-| `/data/export/<book_id>/recipes/` | `export` | Trigger PDF export (downloads `tmp.pdf`) |
+| `/data/recipes_export/<book_id>` | `recipes_export` | HTML preview of the selected recipe book |
+| `/data/export/<book_id>/recipes/` | `export` | Download the selected recipe book as a PDF |
 
 ## 🌍 Internationalization
 

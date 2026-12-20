@@ -146,7 +146,7 @@ class Recipe(models.Model):
 		return RecipeCategoryRelation.objects.filter(recipe=self)
 
 	def ingredients(self):
-		return RecipeIngredientRelation.objects.filter(recipe=self)
+		return RecipeIngredientRelation.objects.filter(recipe=self).order_by('order', 'pk')
 
 	def topics(self):
 		return RecipeTopicRelation.objects.filter(recipe=self)

@@ -1,8 +1,10 @@
 {% load i18n %}
+{% get_current_language as page_language %}
 <!DOCTYPE HTML>
-<html>
+<html lang="{{ page_language }}">
 <head>
     {% load static %}
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Startpage{% endblock %} - SmartRecipe</title>
     <link rel="stylesheet" type="text/css" href="{% static 'data/css/default.css' %}" />
     <link rel="stylesheet" type="text/css" href="{% static 'data/css/rebrush.css' %}" />

@@ -1,169 +1,100 @@
-{% load static %}
-{% load i18n %}
-{% load define_action %}
+{% load static i18n %}
+{% get_current_language as page_language %}
 <!DOCTYPE html>
-<html lang="de">
+<html lang="{{ page_language }}">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% trans "Recipebook" %} - {{ recipe_book.name }}</title>
     <link rel="stylesheet" href="{% static 'data/style_print.css' %}">
 </head>
 <body>
-    <div class="frontmatter">
-        <div class="titlepage">
-            <img src="{% static 'data/images/title_recipes.jpg' %}" alt="Img" width="605">
-            <div class="date">{% now "j.F Y" %}</div>
-            <h1>{% trans "Recipebook" %}</h1>
-            <h2 class="subtitle">{{ recipe_book.name }}</h2>
-        </div>
+    <div class="titlepage">
+        <img src="{% static 'data/images/title_recipes.jpg' %}" alt="">
+        <div class="date">{% now "j.F Y" %}</div>
+        <h1>{% trans "Recipebook" %}</h1>
+        <h2 class="subtitle">{{ recipe_book.name }}</h2>
+    </div>
 
-        <div class="acknowledge">{% trans "Recipebook" %} {{ recipe_book.name }}</div>
-
-        <div class="toc">
+    {% if sections %}
+        <nav class="toc" aria-label="Inhaltsverzeichnis">
             <h1>{% trans "Recipebook" %}</h1>
             <h2>{{ recipe_book.name }}</h2>
             <ul class="toc-list">
-
-            <!-- toc -->
-            {% if categories %}
-                {% for category in categories %}
-                    {% if category.number_of_recipes > 0 %}
-                        {% for child in category.children %}
-                            {% if child.number_of_recipes > 0 and child.is_country == False %}
-                                <li class="sub-chapter menu-chapter">
-                                    <a href="#chapter1-{{ child.id }}" class="nolink">{{ child.name }}</a>
-                                </li>
-                                {% for item in child.recipes %}
-                                    <li class="sub-chapter">
-                                        <a href="#recipe1-{{ item.recipe.id }}" class="nolink">
-                                            {{ item.recipe }}
-                                        </a>
-                                    </li>
-                                {% endfor %}
-
-                                {% for child2 in child.children %}
-                                    {% if child2.is_country == False %}
-                                    <li class="sub-chapter menu-chapter">{{ child2.name }}</li>
-                                        {% for item2 in child2.recipes %}
-                                            <li class="sub-chapter">
-                                                <a href="#recipe1-{{ item2.recipe.id }}" class="nolink">
-                                                    {{ item2.recipe }}
-                                                </a>
-                                            </li>
-                                        {% endfor %}
-                                    {% endif %}
-                                {% endfor %}
-                            {% endif %}
-                        {% endfor %}
-                    {% endif %}
-                {% endfor %}
-             {% endif %}
-            </ul>
-        </div>
-
-    </div>
-
-    <div class="bookbody">
-        <div class="part">
-
-            <div class="chapter" id="chapter1">
-
-                <div class="chapheader">
-                    <h1>{% trans "Recipes" %}</h1>
-                </div>
-
-                {% if categories %}
-                    {% for category in categories %}
-                        {% if category.number_of_recipes > 0 %}
-                            {% for child in category.children %}
-                                {% if child.main_recipes|length > 0 %}
-                                    <a id="chapter1-{{ child.id }}" name="chapter1-{{ child.id }}">&nbsp;</a>
-                                    <h2 class="chapter1-category">{{ child.name }}</h2>
-                                    {% for recipe_category_relation in child.main_recipes %}
-                                        {% if recipe_category_relation.is_main == True %}
-                                            <div class="not_breaking">
-                                                <a id="recipe1-{{ recipe_category_relation.recipe.id }}" name="recipe1-{{ recipe_category_relation.recipe.id }}">&nbsp;</a>
-                                                <div class="recipe">
-                                                    <div class="recipe_image">
-                                                    {% if recipe_category_relation.recipe.image %}
-                                                        <img src="{{ recipe_category_relation.recipe.image.url }}" width="270" />
-                                                    {% else %}
-                                                        <img src="/media/media/default.png" width="270" />
-                                                    {% endif %}
-                                                    </div>
-                                                    <div class="recipe_heading">
-                                                        <div class="recipe_title">{{ recipe_category_relation.recipe.name }}</div>
-                                                        <div class="recipe_date">{{ recipe_category_relation.recipe.created_at|date:"d.m.Y" }}</div>
-                                                    </div>
-
-                                                    {% if recipe_category_relation.recipe.description %}
-                                                        <div class="recipe_description">{{ recipe_category_relation.recipe.description }}</div>
-                                                    {% else %}
-                                                        <div class="recipe_description">&nbsp;</div>
-                                                    {% endif %}
-
-                                                    <div class="recipe_ingredients_container">
-                                                        {% for country in recipe_category_relation.recipe.countries %}<div class="recipe_ingredients_country"><img src="{{ country.image.url }}" height="12" /></div>{% endfor %}
-                                                        <div class="recipe_ingredients_title">{% trans "Zutaten" %}</div>
-                                                        <div class="recipe_ingredients_subline">{% trans "für" %} {{ recipe_category_relation.recipe.portions }} {% trans "Portionen" %}  |  {{ recipe_category_relation.recipe.time }} {% trans "minutes" %}</div>
-                                                        {# define the alternating css row class #}
-                                                        {% cycle "odd" "even" as rowcolors silent %}
-                                                        <table class="recipe_ingredients">
-                                                            <tbody>
-                                                                {% define "No" as part %}
-                                                                {% for ingredient_rel in recipe_category_relation.recipe.ingredients %}
-                                                                    {% if part != ingredient_rel.recipe_part %}
-                                                                        {% if ingredient_rel.recipe_part %}
-                                                                        {% cycle rowcolors %}
-                                                                        <tr class="ingredient_part {{ rowcolors }}">
-                                                                            <td colspan="3" class="recipe_ingredient_part"><strong>{{ ingredient_rel.recipe_part }}</strong></td>
-                                                                        </tr>
-                                                                        {% endif %}
-                                                                    {% endif %}
-                                                                    {% define ingredient_rel.recipe_part as part %}
-                                                                    {% cycle rowcolors %}
-                                                                    <tr class="ingredient {{ rowcolors }}">
-                                                                        <td class="recipe_ingredient_amount">{{ ingredient_rel.quantity }}</td>
-                                                                        <td class="recipe_ingredient_image"><img src="{% if ingredient_rel.ingredient.image %}{{ ingredient_rel.ingredient.image.url }}{% else %}/media/media/ingredients/default.png{% endif%}" width="20" class="recipe_ingredient_image_icon" /></td>
-                                                                        <td class="recipe_ingredient_name">
-                                                                            {% if not ingredient_rel.is_plural or ingredient_rel.ingredient.plural|length == 0 %}
-                                                                                {{ ingredient_rel.ingredient.name }}
-                                                                            {% else %}
-                                                                                {{ ingredient_rel.ingredient.plural }}
-                                                                            {% endif %}
-                                                                        </td>
-                                                                    </tr>
-                                                                {% endfor %}
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
-                                                    <div class="recipe_steps">
-                                                        <div class="recipe_steps_title">{% trans "Schritte" %}</div>
-                                                        <div class="recipe_steps_container">
-                                                            {% for step in recipe_category_relation.recipe.steps %}
-                                                                <div class="recipe_step {% if forloop.counter|divisibleby:2 %}odd{% else %}even{% endif %}">{{ step.text }}</div>
-                                                            {% endfor %}
-                                                        </div>
-                                                    </div>
-
-                                                    {% if recipe_category_relation.recipe.source %}
-                                                        <div class="recipe_source">{{ recipe_category_relation.recipe.source }}</div>
-                                                    {% else %}
-                                                        <div class="recipe_source">&nbsp;</div>
-                                                    {% endif %}
-                                                </div>
-                                            </div>
-                                        {% endif %}
-                                    {% endfor %}
-                                {% endif %}
-                            {% endfor %}
-                        {% endif %}
+                {% for section in sections %}
+                    <li class="menu-chapter">
+                        <a href="#chapter-{{ forloop.counter }}">{% if section.category %}{{ section.category.path }}{% else %}Weitere Rezepte{% endif %}</a>
+                    </li>
+                    {% for recipe in section.recipes %}
+                        <li class="sub-chapter"><a href="#recipe-{{ recipe.pk }}">{{ recipe.name }}</a></li>
                     {% endfor %}
-                {% else %}
-                    <p>{% trans "No recipes are available." %}</p>
-                {% endif %}
-            </div>
-        </div>
-    </div>
+                {% endfor %}
+            </ul>
+        </nav>
+    {% endif %}
+
+    <main class="bookbody">
+        <h1 class="book-heading">{% trans "Recipes" %}</h1>
+        {% for section in sections %}
+            <section class="chapter">
+                <h2 class="chapter1-category" id="chapter-{{ forloop.counter }}">{% if section.category %}{{ section.category.path }}{% else %}Weitere Rezepte{% endif %}</h2>
+                {% for recipe in section.recipes %}
+                    <article class="recipe{% if recipe.image %} has-image{% endif %}" id="recipe-{{ recipe.pk }}">
+                        {% if recipe.image %}
+                            <img class="recipe_image" src="{{ recipe.image.url }}" alt="">
+                        {% endif %}
+                        <header class="recipe_heading">
+                            <h3 class="recipe_title">{{ recipe.name }}</h3>
+                            <span class="recipe_date">{{ recipe.created_at|date:"d.m.Y" }}</span>
+                        </header>
+                        {% if recipe.description %}
+                            <p class="recipe_description">{{ recipe.description|linebreaksbr }}</p>
+                        {% endif %}
+
+                        <div class="recipe_ingredients_container">
+                            {% for country in recipe.countries %}
+                                {% if country.image %}<img class="recipe_ingredients_country" src="{{ country.image.url }}" alt="{{ country.name }}">{% endif %}
+                            {% endfor %}
+                            <h4 class="recipe_ingredients_title">{% trans "Zutaten" %}</h4>
+                            <p class="recipe_ingredients_subline">{% trans "für" %} {{ recipe.portions }} {% trans "Portionen" %} | {{ recipe.time_str }}</p>
+                            <table class="recipe_ingredients">
+                                <tbody>
+                                    {% for ingredient_rel in recipe.ingredients %}
+                                        {% ifchanged ingredient_rel.recipe_part %}
+                                            {% if ingredient_rel.recipe_part %}
+                                                <tr class="ingredient_part"><th colspan="3">{{ ingredient_rel.recipe_part }}</th></tr>
+                                            {% endif %}
+                                        {% endifchanged %}
+                                        <tr class="ingredient {% cycle 'odd' 'even' %}">
+                                            <td class="recipe_ingredient_amount">{{ ingredient_rel.quantity }}</td>
+                                            <td class="recipe_ingredient_image">
+                                                {% if ingredient_rel.ingredient.image %}<img src="{{ ingredient_rel.ingredient.image.url }}" alt="">{% endif %}
+                                            </td>
+                                            <td class="recipe_ingredient_name">
+                                                {% if ingredient_rel.is_plural and ingredient_rel.ingredient.plural %}{{ ingredient_rel.ingredient.plural }}{% else %}{{ ingredient_rel.ingredient.name }}{% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        {% if recipe.steps %}
+                            <div class="recipe_steps">
+                                <h4 class="recipe_steps_title">{% trans "Schritte" %}</h4>
+                                <div class="recipe_steps_container">
+                                    {% for step in recipe.steps %}
+                                        <p class="recipe_step {% cycle 'even' 'odd' %}">{{ step.text|linebreaksbr }}</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+                        {% if recipe.source %}<p class="recipe_source">{{ recipe.source }}</p>{% endif %}
+                    </article>
+                {% endfor %}
+            </section>
+        {% empty %}
+            <p>{% trans "No recipes are available." %}</p>
+        {% endfor %}
+    </main>
 </body>
 </html>

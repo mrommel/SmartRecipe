@@ -158,44 +158,45 @@ def recipes_by_ingredients(request):
     return HttpResponse(json.dumps(response_data), content_type="application/json")
 
 
-def recipes_export(request, book_id):
+def recipe_book_context(recipe_book):
+    recipe_list = list(dict.fromkeys(recipe_book.recipes()))
+    category_relations = RecipeCategoryRelation.objects.filter(
+        recipe__in=recipe_list,
+        recipeCategory__is_country=False,
+    ).select_related('recipeCategory').order_by('recipeCategory__name', 'recipeCategory__pk')
+    categories_by_recipe = {}
+    for relation in category_relations:
+        selected = categories_by_recipe.get(relation.recipe_id)
+        if selected is None or (relation.is_main and not selected.is_main):
+            categories_by_recipe[relation.recipe_id] = relation
 
-    try:
-        recipe_book = RecipeBook.objects.get(pk=book_id)
-    except RecipeBook.DoesNotExist:
-        raise Http404("RecipeBook does not exist")
+    sections = {}
+    for recipe_value in recipe_list:
+        relation = categories_by_recipe.get(recipe_value.pk)
+        category = relation.recipeCategory if relation else None
+        key = category.pk if category else None
+        if key not in sections:
+            sections[key] = {'category': category, 'recipes': []}
+        sections[key]['recipes'].append(recipe_value)
 
-    # get all recipes of book
-    recipe_list = recipe_book.recipes()
-    category_list = RecipeCategory.objects.filter(parentRecipeCategory=None)
-    ingredient_list = Ingredient.objects.all()
-
-    return render(request, 'data/recipes_export.html', {
+    return {
         'recipe_book': recipe_book,
-        'recipe_list': recipe_list,
-        'categories': category_list,
-        'ingredient_list': ingredient_list,
-    })
+        'sections': sorted(
+            sections.values(),
+            key=lambda section: (section['category'] is None,
+                                 section['category'].path() if section['category'] else ''),
+        ),
+    }
+
+
+def recipes_export(request, book_id):
+    recipe_book = get_object_or_404(RecipeBook, pk=book_id)
+    return render(request, 'data/recipes_export.html', recipe_book_context(recipe_book))
 
 
 def export(request, book_id):
-    try:
-        recipe_book = RecipeBook.objects.get(pk=book_id)
-    except RecipeBook.DoesNotExist:
-        raise Http404("RecipeBook does not exist")
-
-    recipe_list = recipe_book.recipes()
-    category_list = RecipeCategory.objects.filter(parentRecipeCategory=None)
-    ingredient_list = Ingredient.objects.all()
-
-    context = {
-        'recipe_book': recipe_book,
-        'recipe_list': recipe_list,
-        'categories': category_list,
-        'ingredient_list': ingredient_list,
-    }
-
-    html_string = render_to_string('data/recipes_export.html', context)
+    recipe_book = get_object_or_404(RecipeBook, pk=book_id)
+    html_string = render_to_string('data/recipes_export.html', recipe_book_context(recipe_book))
     base_url = request.build_absolute_uri('/')
 
     weasyprint_error = None

@@ -1,121 +1,88 @@
 {% extends "base.html" %}
-
 {% load static %}
-{% load i18n %}
 
+{% block title %}{{ recipe.name }}{% endblock %}
 {% block scripts %}
-<style>
-	#contentLeft h1.h2 { 
-		padding: 0px;
-	}
-</style>
+<link rel="stylesheet" href="{% static 'data/css/recipe.css' %}">
 {% endblock %}
 
 {% block content %}
-<div class="container_recipe">
-	<div> 
-		<div id="rezeptansicht" class="ra">
-       		<div class="spitzmarke">Rezept</div>
-			<h1 class="h2 marginBottom5">
-				<span class="marginRight10">
-					<span class="item">
-						<span class="fn">{{ recipe.name }}</span>
-					</span>
-				</span>
-			</h1>
-			<div class="userinfo">
-				<span class="published">
-					{{ recipe.created_at|date:"d.m.Y" }}
-				</span>
-			</div>
-			<br />
-			<div id="leftSideTop">
-			</div>
-		</div>
+<article class="container_recipe">
+    <header id="rezeptansicht" class="ra">
+        <div class="spitzmarke">Rezept</div>
+        <h1 class="h2 marginBottom5">{{ recipe.name }}</h1>
+        <div class="userinfo"><span class="published">{{ recipe.created_at|date:"d.m.Y" }}</span></div>
+    </header>
 
-		<!-- hRecipe photo -->
-		<div class="pictureframe" id="picframe">
-			<a rel="galerie" class="thickbox" title="{{ recipe.name }}" href="{{ recipe.image_url }}" id="image_{{ recipe.id }}">
-				<span><img alt="{{ recipe.name }}" title="{{ recipe.name }}" class="img3 photo" id="recipePreviewImage" name="slide" border="0" src="{{ recipe.image_url }}" height="420" width="560"></span>
-			</a>
-		</div>
-		<div class="clearboth"></div>
+    {% if recipe.image %}
+        <div class="pictureframe" id="picframe">
+            <a href="{{ recipe.image.url }}" title="{{ recipe.name }}">
+                <img alt="{{ recipe.name }}" class="img3 photo" src="{{ recipe.image.url }}">
+            </a>
+        </div>
+    {% endif %}
 
-		<div class="picturedetails" id="picturedetails">
-			<hr class="rezeptAnsicht3">
-			<ul class="rezeptList">
-				<li><a id="printLink" class="pictureDetailsList2" rel="nofollow" href="{% url 'data.views.export' recipe.recipebook_set.first.id|default:1 %}">Rezept drucken</a></li>
-			</ul>
-			<hr class="rezeptAnsicht2">
-		</div>
+    <div class="picturedetails">
+        <hr class="rezeptAnsicht3">
+        <ul class="rezeptList">
+            <li><button type="button" class="pictureDetailsList2" onclick="window.print()">Rezept drucken</button></li>
+        </ul>
+    </div>
 
-	</div>
-	<br class="clearboth">
-	<div id="leftSideBottom">
-		<div class="rezeptansichtright">
-			<div class="floatLeft width50Percent">
-				<h2 class="h5 rezeptAnsichtH2">Zutaten</h2>
-				<div class="rezeptAnsichtH2">
-					<span>Für {{ recipe.portions }} Portionen</span>
-					<br>
-				</div>        
-				<div class="marginTop15">
-					{% for integrient in recipe.integrients %}
-						<span><span class="ingredient"><span>{{ integrient.amount }} {{ integrient.get_amount_type_display }}</span> <span>{{ integrient.integrient.name }}</span></span></span>
-					{% endfor %}       
-				</div><!-- marginTop15 -->
-			</div><!-- floatLeft width50Percent -->
-
-			<div class="floatLeft marginLeft5">
-				<div class="recipe-cooktime">
-					<h2 class="h5 rezeptAnsichtH2">Zeit</h2>
-					<span class="black"><span class="cooktime">{{ recipe.time_str }}</span><br></span>
-				</div>
-				<div class="recipe-nutrition">
-					<h2 class="h5 rezeptAnsichtH2">Nährwerte</h2>
-					<span class="legendtext">pro Portion</span>
-					<br>
-					<span class="black">
-					{% if recipe.calories %}<span>{{ recipe.calories }} <span>kcal</span></span><br>{% endif %}
-					{% if recipe.protein %}<span><span>{{ recipe.protein }}</span> <span>g</span> Eiweiß</span><br>{% endif %}
-					{% if recipe.fat %}<span><span>{{ recipe.fat }}</span> <span>g</span> Fett</span><br>{% endif %}
-					{% if recipe.carbohydrate %}<span><span>{{ recipe.carbohydrate }}</span> <span>g</span> KH</span><br>{% endif %}
-					</span>	        
-				</div>
-				<div class="kategorien" id="katsTop">
-					<div id="kats">
-						<h2 class="h5 rezeptAnsichtH2">Kategorien</h2>
-						{% for category in recipe.categories %}
-							<div class="" style="display:">
-								<a class="midGreyA" href="{{ category.recipeCategory.url }}">
-									<span>{{ category.recipeCategory.name }}</span>
-								</a>
-							</div>
-						{% endfor %}              
-					</div>
-					<div id="addedKats"></div>
-				</div><!-- katsTop -->
-				<div class="paddingTop15"><br></div>
-			</div>
-			<div class="clearboth"></div>
-		</div>
-		<div id="content-rezeptansichtbeschreibung">
-			<h2 class="h5 rezeptAnsichtH">Zubereitung</h2>
-			{% for step in recipe.steps %}
-				<p class="rezeptansichttext">{{ step.text }}</p>
-			{% endfor %}
-			<div id="recipestepimages">
-				<hr class="searchLabel rezeptAnsicht">
-				<h2 class="h5 rezeptAnsichtH">Zubereitungsschritte</h2>
-			</div>
-		</div>
-	</div>
-	<br class="clearboth">
-	<div class="marginTop15 marginBottom30">
-		<hr class="searchLabel rezeptAnsicht">
-	</div>
-	<div class="clearboth"></div>
-</div>
-
-
+    <div class="recipe-content">
+        <div class="rezeptansichtright recipe-details">
+            <section class="recipe-ingredients">
+                <h2 class="h5 rezeptAnsichtH2">Zutaten</h2>
+                <p>Für {{ recipe.portions }} Portionen</p>
+                <ul class="recipe-ingredients-list">
+                    {% for ingredient in recipe.ingredients %}
+                        {% ifchanged ingredient.recipe_part %}
+                            {% if ingredient.recipe_part %}
+                                <li class="ingredient-group">{{ ingredient.recipe_part }}</li>
+                            {% endif %}
+                        {% endifchanged %}
+                        <li class="ingredient">
+                            <span class="recipe-ingredient-amount">{{ ingredient.quantity }}</span>
+                            <span>{% if ingredient.is_plural and ingredient.ingredient.plural %}{{ ingredient.ingredient.plural }}{% else %}{{ ingredient.ingredient.name }}{% endif %}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+            <aside class="recipe-facts">
+                <div class="recipe-cooktime">
+                    <h2 class="h5 rezeptAnsichtH2">Zeit</h2>
+                    <span class="cooktime">{{ recipe.time_str }}</span>
+                </div>
+                {% if recipe.calories %}
+                    <div class="recipe-nutrition">
+                        <h2 class="h5 rezeptAnsichtH2">Nährwerte</h2>
+                        <span class="legendtext">pro Portion</span>
+                        <p>{{ recipe.calories }} kcal</p>
+                    </div>
+                {% endif %}
+                {% if recipe.categories %}
+                    <div class="kategorien">
+                        <h2 class="h5 rezeptAnsichtH2">Kategorien</h2>
+                        {% for category in recipe.categories %}
+                            <div><a class="midGreyA" href="{{ category.recipeCategory.url }}">{{ category.recipeCategory.name }}</a></div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </aside>
+        </div>
+        {% if recipe.description or recipe.steps %}
+            <section id="content-rezeptansichtbeschreibung">
+                {% if recipe.description %}
+                    <p class="recipe-description">{{ recipe.description|linebreaksbr }}</p>
+                {% endif %}
+                {% if recipe.steps %}
+                    <h2 class="h5 rezeptAnsichtH">Zubereitung</h2>
+                    {% for step in recipe.steps %}
+                        <p class="rezeptansichttext">{{ step.text|linebreaksbr }}</p>
+                    {% endfor %}
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+</article>
 {% endblock %}

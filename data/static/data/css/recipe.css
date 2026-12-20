@@ -1,0 +1,153 @@
+.container_recipe {
+  width: 100%;
+}
+
+.container_recipe #rezeptansicht {
+  float: none;
+  display: block;
+  width: auto !important;
+}
+
+.container_recipe #rezeptansicht h1 {
+  overflow-wrap: anywhere;
+}
+
+.container_recipe .pictureframe,
+.container_recipe .picturedetails {
+  float: none;
+  width: 100%;
+}
+
+.container_recipe .pictureframe img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.container_recipe .rezeptList button {
+  border: 0;
+  background: none;
+  padding: 5px 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.container_recipe .recipe-content {
+  clear: both;
+}
+
+.container_recipe .recipe-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 190px);
+  gap: 1.5em;
+}
+
+.container_recipe .recipe-ingredients-list {
+  list-style: none;
+  padding: 0;
+  margin: 1em 0;
+}
+
+.container_recipe .ingredient {
+  display: flex;
+  gap: 0.75em;
+  overflow-wrap: anywhere;
+}
+
+.container_recipe .recipe-ingredient-amount {
+  flex: 0 0 8em;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.container_recipe .recipe-facts {
+  min-width: 0;
+}
+
+.container_recipe #content-rezeptansichtbeschreibung {
+  float: none;
+  overflow-wrap: anywhere;
+}
+
+.container_recipe .recipe-description {
+  white-space: normal;
+  margin: 1em 0;
+}
+
+@media (max-width: 640px) {
+  #adsWrapper, #maindiv, div#contentLeft {
+    width: auto;
+  }
+
+  #header {
+    height: auto;
+  }
+
+  #topnavi, ul#navmenu {
+    position: static;
+    width: auto;
+    height: auto;
+  }
+
+  #personal-bar {
+    float: none;
+  }
+
+  ul#navmenu {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1em;
+    margin-top: 1em;
+  }
+
+  ul#navmenu > li {
+    float: none;
+  }
+
+  ul#navmenu a {
+    font-size: 18px;
+    padding: 0;
+  }
+
+  #maindiv {
+    padding: 0 1em;
+  }
+
+  div#contentLeft {
+    float: none;
+  }
+
+  .container_recipe .recipe-details {
+    display: block;
+  }
+
+  .container_recipe .rezeptList li {
+    width: auto;
+    float: none !important;
+  }
+}
+
+@media print {
+  #header, .sidebar_other, #bottom, .container_recipe .picturedetails {
+    display: none;
+  }
+
+  #adsWrapper, #maindiv, div#contentLeft {
+    width: auto;
+  }
+
+  div#contentLeft {
+    float: none;
+  }
+
+  .container_recipe .recipe-details {
+    display: block;
+  }
+
+  .container_recipe .ingredient,
+  .container_recipe .rezeptansichttext {
+    break-inside: avoid;
+  }
+}

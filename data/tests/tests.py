@@ -193,6 +193,77 @@ class PDFExportTests(TestCase):
         with self.assertRaises(Http404):
             recipes_export(request, 99999)
 
+    def test_book_preview_toc_matches_only_rendered_book_recipes(self):
+        other = Recipe.objects.create(name="Not in this book")
+        RecipeCategoryRelation.objects.create(
+            recipe=other, recipeCategory=self.category, is_main=True,
+        )
+        child = RecipeCategory.objects.create(name="Desserts", parentRecipeCategory=self.category)
+        RecipeCategoryRelation.objects.filter(recipe=self.recipe).update(recipeCategory=child)
+        uncategorized = Recipe.objects.create(name="Without a category")
+        RecipeBookRecipeRelation.objects.create(recipeBook=self.book, recipe=uncategorized)
+
+        response = self.client.get(f'/data/recipes_export/{self.book.id}')
+        self.assertEqual(response.status_code, 200)
+        soup = BeautifulSoup(response.content, 'html.parser')
+        links = [link['href'][1:] for link in soup.select('.toc-list a')]
+        for target in links:
+            self.assertIsNotNone(soup.find(id=target))
+        self.assertEqual(len(links), len(set(links)))
+        self.assertEqual(len(soup.select('article.recipe')), 2)
+        self.assertEqual(len(soup.select('.toc-list .sub-chapter')), 2)
+        self.assertNotIn('Not in this book', response.content.decode())
+        self.assertIn('Desserts', response.content.decode())
+        self.assertIn('Weitere Rezepte', response.content.decode())
+        self.assertNotIn('/media/media/default.png', response.content.decode())
+        self.assertIn('Test Ingredient', response.content.decode())
+
+    def test_empty_book_preview_has_no_toc_entries(self):
+        empty_book = RecipeBook.objects.create(name="Empty Book")
+        response = self.client.get(f'/data/recipes_export/{empty_book.pk}')
+        soup = BeautifulSoup(response.content, 'html.parser')
+        self.assertFalse(soup.select('.toc-list a, article.recipe'))
+        self.assertIsNone(soup.select_one('nav.toc'))
+        self.assertContains(response, 'Keine Rezepte vorhanden')
+
+
+class RecipePageLayoutTests(TestCase):
+    def setUp(self):
+        self.recipe = Recipe.objects.create(
+            name="Pasta", portions=2, time=25,
+            description="A simple dish.", step0="Boil water.",
+        )
+        self.ingredient = Ingredient.objects.create(name="Tomato", plural="Tomatoes")
+        self.relation = RecipeIngredientRelation.objects.create(
+            recipe=self.recipe, ingredient=self.ingredient,
+            amount=2, amount_type='S',
+        )
+
+    def test_recipe_detail_shows_ingredients_and_prints_current_recipe(self):
+        response = self.client.get(self.recipe.url())
+        self.assertEqual(response.status_code, 200)
+        soup = BeautifulSoup(response.content, 'html.parser')
+        self.assertEqual(soup.title.get_text(strip=True), 'Pasta - SmartRecipe')
+        self.assertIn('2 Tomatoes', soup.select_one('.recipe-ingredients-list').get_text(' ', strip=True))
+        self.assertIn('Boil water.', soup.select_one('#content-rezeptansichtbeschreibung').get_text())
+        self.assertIn('A simple dish.', soup.select_one('#content-rezeptansichtbeschreibung').get_text())
+        self.assertIsNone(soup.select_one('.pictureframe'))
+        self.assertIsNone(soup.select_one('.recipe-nutrition'))
+        self.assertIsNotNone(soup.select_one('button[onclick="window.print()"]'))
+
+    def test_recipe_ingredients_follow_their_order(self):
+        RecipeIngredientRelation.objects.create(
+            recipe=self.recipe, ingredient=Ingredient.objects.create(name="Salt"),
+            amount=1, amount_type='P', order=2,
+        )
+        self.relation.order = 1
+        self.relation.save()
+        response = self.client.get(self.recipe.url())
+        soup = BeautifulSoup(response.content, 'html.parser')
+        names = [entry.get_text(' ', strip=True) for entry in soup.select('.recipe-ingredients-list .ingredient')]
+        self.assertIn('Tomatoes', names[0])
+        self.assertIn('Salt', names[1])
+
 
 # =============================================================================
 # API Tests (SRC-136)
