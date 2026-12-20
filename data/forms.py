@@ -246,7 +246,7 @@ class IngredientAdmin(admin.ModelAdmin):
 
 class RecipeCategoryAdmin(admin.ModelAdmin):
 	model = RecipeCategory
-	list_display = ('name', 'thumbnail', 'path',)
+	list_display = ('name', 'thumbnail', 'path', 'number_of_recipes')
 	readonly_fields = ('thumbnail', 'path',)
 	ordering = ('name',)
 

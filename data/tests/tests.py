@@ -687,6 +687,31 @@ class APIIngredientTypeTests(TestCase):
         self.assertEqual(response.json()['count'], 1)
 
 
+class RecipeCategoryAdminTests(TestCase):
+    def test_changelist_shows_recipe_counts_including_child_categories(self):
+        admin_user = User.objects.create_superuser('categoryadmin', 'category@example.com', 'password123')
+        self.client.force_login(admin_user)
+        parent = RecipeCategory.objects.create(name='Parent')
+        child = RecipeCategory.objects.create(name='Child', parentRecipeCategory=parent)
+        RecipeCategory.objects.create(name='Empty')
+        recipe = Recipe.objects.create(name='Child recipe')
+        RecipeCategoryRelation.objects.create(recipe=recipe, recipeCategory=child)
+
+        response = self.client.get('/admin/data/recipecategory/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.context['cl'].list_display,
+            ['action_checkbox', 'name', 'thumbnail', 'path', 'number_of_recipes'],
+        )
+        self.assertEqual(
+            {category.name: category.number_of_recipes() for category in response.context['cl'].result_list},
+            {'Parent': 1, 'Child': 1, 'Empty': 0},
+        )
+        self.assertContains(response, '<td class="field-number_of_recipes">1</td>', count=2, html=True)
+        self.assertContains(response, '<td class="field-number_of_recipes">0</td>', html=True)
+
+
 class APIRecipeCategoryTests(TestCase):
     """Tests for RecipeCategory API endpoints."""
 
