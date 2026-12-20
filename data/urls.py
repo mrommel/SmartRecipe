@@ -20,6 +20,7 @@ urlpatterns = [
     #url(r'^receipts_by_ingredients', views.receipts_by_ingredients, name='data.views.receipts_by_ingredients'),
 
     path(r'', views.index, name='index'),
+	path(r'index', views.index, name='index'),
     path(r'recipes/', views.recipes, name='data.views.recipes'),
     re_path(r'^recipe/(?P<recipe_id>\d+)/(?P<recipe_name>.+)\.html$', views.recipe, name='data.views.recipe'),
     path(r'categories/', views.categories, name='data.views.categories'),

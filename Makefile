@@ -19,7 +19,7 @@ tests: venv
 	./$(VENV)/bin/python3 -m unittest
 
 run: venv
-	export LLM_MODEL="Qwen3.6-35B-A3B-UD-MLX-4bit"
+	export SPLASH_MODEL="unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL"
 	./$(VENV)/bin/python3 manage.py runserver 8083
 
 clean:
