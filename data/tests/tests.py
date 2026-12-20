@@ -1045,6 +1045,16 @@ class RecipeBuilderTests(TestCase):
         self.assertFalse(created2)
         self.assertEqual(recipe1.id, recipe2.id)
 
+    def test_build_without_source_creates_distinct_recipes(self):
+        from data.utils import RecipeBuilder
+        data = {'name': 'Pasted Recipe', 'ingredients': [], 'categories': []}
+        first, first_created = RecipeBuilder(data).build()
+        second, second_created = RecipeBuilder(data).build()
+        self.assertTrue(first_created)
+        self.assertTrue(second_created)
+        self.assertNotEqual(first.pk, second.pk)
+        self.assertEqual(second.source, '')
+
     def test_build_truncates_steps(self):
         from data.utils import RecipeBuilder
         llm_data = {
@@ -1092,6 +1102,23 @@ class RecipeImportFormTests(TestCase):
         form = RecipeImportForm(data={'url': long_url})
         self.assertFalse(form.is_valid())
 
+    def test_valid_raw_text(self):
+        from data.forms import RecipeTextImportForm
+        form = RecipeTextImportForm(data={'raw_text': 'Suppe\n2 Karotten\nKochen.'})
+        self.assertTrue(form.is_valid())
+
+    def test_empty_raw_text(self):
+        from data.forms import RecipeTextImportForm
+        for value in ('', ' \n  '):
+            with self.subTest(value=value):
+                form = RecipeTextImportForm(data={'raw_text': value})
+                self.assertFalse(form.is_valid())
+
+    def test_raw_text_too_long(self):
+        from data.forms import RecipeTextImportForm
+        form = RecipeTextImportForm(data={'raw_text': 'a' * 15001})
+        self.assertFalse(form.is_valid())
+
 
 class RecipeImportViewTests(TestCase):
     """Tests for the recipe import views."""
@@ -1105,6 +1132,8 @@ class RecipeImportViewTests(TestCase):
         response = recipe_import(request)
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Recipe URL')
+        self.assertContains(response, 'Rezepttext')
+        self.assertContains(response, 'name="raw_text"')
 
     def test_import_post_invalid_form(self):
         from data.views import recipe_import
@@ -1171,6 +1200,94 @@ class RecipeImportViewTests(TestCase):
         request.session = {}
         response = recipe_import(request)
         self.assertEqual(response.status_code, 302)  # Redirect after success
+
+    @patch('data.views.PageFetcher')
+    @patch('data.views.LLMParser')
+    def test_text_import_creates_recipes_without_fetching(self, mock_llm_class, mock_fetcher_class):
+        from data.views import recipe_import
+        mock_llm_class.return_value.parse.side_effect = [
+            {'error': None, 'data': {'name': 'Suppe', 'ingredients': [], 'steps': ['Kochen.']}},
+            {'error': None, 'data': {'name': 'Eintopf', 'ingredients': [], 'steps': ['Garen.']}},
+        ]
+        session = {'import_source_url': 'https://example.com/previous'}
+        for text, name in [('Suppe\nKochen.', 'Suppe'), ('Eintopf\nGaren.', 'Eintopf')]:
+            request = self.factory.post('/data/recipe/import/', {'raw_text': text})
+            request.session = session
+            response = recipe_import(request)
+            self.assertEqual(response.status_code, 302)
+            recipe = Recipe.objects.get(name=name)
+            self.assertEqual(recipe.source, '')
+            self.assertIn(f'/data/recipe/import/result/{recipe.pk}/', response.url)
+            self.assertEqual(session['import_source_url'], '')
+
+        self.assertEqual(Recipe.objects.filter(source='').count(), 2)
+        mock_fetcher_class.assert_not_called()
+        self.assertEqual(mock_llm_class.call_args_list[0].kwargs, {
+            'content': 'Suppe\nKochen.', 'structured_data': {},
+            'image_url': None, 'source_url': '',
+        })
+
+    @patch('data.views.PageFetcher')
+    @patch('data.views.LLMParser')
+    def test_text_import_parse_error_preserves_input(self, mock_llm_class, mock_fetcher_class):
+        from data.views import recipe_import
+        mock_llm_class.return_value.parse.return_value = {'error': 'LLM unavailable'}
+        request = self.factory.post('/data/recipe/import/', {'raw_text': 'Suppe\nKochen.'})
+        response = recipe_import(request)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Error parsing recipe: LLM unavailable')
+        self.assertContains(response, 'Suppe\nKochen.')
+        mock_fetcher_class.assert_not_called()
+        self.assertFalse(Recipe.objects.filter(name='Suppe').exists())
+
+    @patch('data.views.LLMParser')
+    def test_text_import_without_recipe_data_preserves_input(self, mock_llm_class):
+        from data.views import recipe_import
+        mock_llm_class.return_value.parse.return_value = {'error': None, 'data': {}}
+        response = recipe_import(self.factory.post('/data/recipe/import/', {'raw_text': 'Suppe'}))
+        self.assertContains(response, 'did not return any recipe data')
+        self.assertContains(response, 'Suppe')
+
+    @patch('data.views.LLMParser')
+    def test_text_import_without_name_preserves_input(self, mock_llm_class):
+        from data.views import recipe_import
+        mock_llm_class.return_value.parse.return_value = {'error': None, 'data': {'steps': ['Kochen.']}}
+        response = recipe_import(self.factory.post('/data/recipe/import/', {'raw_text': 'Kochen.'}))
+        self.assertContains(response, 'Invalid recipe data: Recipe name is required')
+        self.assertContains(response, 'Kochen.')
+
+    @patch('data.views.LLMParser')
+    def test_invalid_text_does_not_parse(self, mock_llm_class):
+        from data.views import recipe_import
+        response = recipe_import(self.factory.post('/data/recipe/import/', {'raw_text': ' \n '}))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'required')
+        mock_llm_class.assert_not_called()
+
+    @patch('data.views.PageFetcher')
+    @patch('data.views.LLMParser')
+    def test_text_import_client_result_has_no_source(self, mock_llm_class, mock_fetcher_class):
+        mock_llm_class.return_value.parse.return_value = {
+            'error': None,
+            'data': {'name': 'Suppe', 'ingredients': [], 'steps': ['Kochen.']},
+        }
+        response = self.client.post('/data/recipe/import/', {'raw_text': 'Suppe\nKochen.'}, follow=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Suppe')
+        self.assertContains(response, 'Kochen.')
+        self.assertNotContains(response, 'Quelle:')
+        mock_fetcher_class.assert_not_called()
+
+    @patch('data.views.PageFetcher')
+    @patch('data.views.LLMParser')
+    def test_import_rejects_both_sources(self, mock_llm_class, mock_fetcher_class):
+        response = self.client.post('/data/recipe/import/', {
+            'url': 'https://example.com/recipe',
+            'raw_text': 'Suppe\nKochen.',
+        })
+        self.assertContains(response, 'Bitte gib nur eine URL oder Rezepttext ein.')
+        mock_llm_class.assert_not_called()
+        mock_fetcher_class.assert_not_called()
 
     def test_result_view(self):
         from data.views import recipe_import_result

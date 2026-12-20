@@ -4,7 +4,7 @@
 <header class="page-intro page-intro-compact">
     <span class="eyebrow">Neues Rezept</span>
     <h1>Rezept importieren</h1>
-    <p>Ein Link genügt: Wir bereiten das Rezept zur Überprüfung im Admin-Bereich vor.</p>
+    <p>Importiere ein Rezept über einen Link oder füge den Rezepttext direkt ein. Prüfe das Ergebnis anschließend im Admin-Bereich.</p>
 </header>
 <div class="import-container">
     {% if error %}<div class="error-message" role="alert">{{ error }}</div>{% endif %}
@@ -14,7 +14,16 @@
         {{ form.url }}
         {{ form.url.errors }}
         <p class="help-text">{{ form.url.help_text }}</p>
-        <button type="submit" class="button button-primary">Rezept importieren <span aria-hidden="true">&rarr;</span></button>
+        <button type="submit" class="button button-primary">Per Link importieren <span aria-hidden="true">&rarr;</span></button>
+    </form>
+    <div class="import-divider">Oder als Text importieren</div>
+    <form method="post" class="import-form">
+        {% csrf_token %}
+        <label for="{{ text_form.raw_text.id_for_label }}">{{ text_form.raw_text.label }}</label>
+        {{ text_form.raw_text }}
+        {{ text_form.raw_text.errors }}
+        <p class="help-text">{{ text_form.raw_text.help_text }}</p>
+        <button type="submit" class="button button-primary">Text importieren <span aria-hidden="true">&rarr;</span></button>
     </form>
     <p class="info-box">Das Rezept wird analysiert und als Entwurf gespeichert. Bitte prüfe die Angaben anschließend im Admin-Bereich.</p>
 </div>

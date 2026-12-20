@@ -403,7 +403,7 @@ class LLMParser:
 
     def _system_prompt(self):
         return (
-            "You are a recipe extraction assistant. Given recipe content from a webpage, "
+            "You are a recipe extraction assistant. Given recipe content from a webpage or pasted text, "
             "extract the structured data and return it as a JSON object matching this schema:\n"
             "{\n"
             '  "name": "string (recipe name)",\n'
@@ -456,7 +456,7 @@ class LLMParser:
         # Add text content
         if self.content:
             text = self.content[:15000]  # Limit content size
-            parts.append(f"\nPage content:\n{text}")
+            parts.append(f"\nRecipe content:\n{text}")
 
         return "\n".join(parts)
 
@@ -504,9 +504,10 @@ class RecipeBuilder:
             raise ValueError("Recipe name is required")
 
         # Check for duplicate source URL
-        existing = Recipe.objects.filter(source=self.source_url).first()
-        if existing:
-            return (existing, False)
+        if self.source_url:
+            existing = Recipe.objects.filter(source=self.source_url).first()
+            if existing:
+                return (existing, False)
 
         # 1. Upsert ingredients
         ingredient_map = {}

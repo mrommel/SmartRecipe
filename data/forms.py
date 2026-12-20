@@ -32,6 +32,19 @@ class RecipeImportForm(forms.Form):
         return url
 
 
+class RecipeTextImportForm(forms.Form):
+    raw_text = forms.CharField(
+        label='Rezepttext',
+        max_length=15000,
+        strip=True,
+        widget=forms.Textarea(attrs={
+            'rows': 12,
+            'placeholder': 'Rezeptname, Zutaten und Zubereitung hier einfügen',
+        }),
+        help_text='Füge den vollständigen Rezepttext mit Zutaten und Zubereitung ein.',
+    )
+
+
 class RecipeBookRecipeRelationInline(admin.TabularInline):
     model = RecipeBookRecipeRelation
     fk_name = "recipeBook"

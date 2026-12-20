@@ -44,6 +44,10 @@ SmartRecipe is a single-app Django project that serves as a personal recipe coll
 - **Multi-ingredient search** — filter recipes by comma-separated ingredient lists with ranking
 - **Category/topic browsing** — navigate by hierarchical categories
 
+### Recipe Import
+- At `/data/recipe/import/`, import a recipe from a website URL or paste its raw text (name, ingredients, and preparation). Both options use the recipe parser and save a draft for review in the admin.
+- URL imports retain the source link; pasted-text imports have no source URL. The parser needs its configured local LLM service.
+
 ### PDF Export
 - Compile a recipe book into a formatted PDF using WeasyPrint (with Prince as a fallback)
 - Styled with custom print CSS (`data/static/data/style_print.css`)
