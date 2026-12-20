@@ -218,6 +218,49 @@ class PDFExportTests(TestCase):
         self.assertNotIn('/media/media/default.png', response.content.decode())
         self.assertIn('Test Ingredient', response.content.decode())
 
+    def test_book_recipes_are_alphabetical_within_each_category(self):
+        dessert = RecipeCategory.objects.create(name="Desserts")
+        for name, category in [
+            ("Zwiebelkuchen", self.category),
+            ("zebra cake", dessert),
+            ("Apfelkuchen", self.category),
+            ("apple pie", dessert),
+            ("Birnenkuchen", self.category),
+        ]:
+            recipe = Recipe.objects.create(name=name)
+            RecipeBookRecipeRelation.objects.create(recipeBook=self.book, recipe=recipe)
+            RecipeCategoryRelation.objects.create(
+                recipe=recipe, recipeCategory=category, is_main=True,
+            )
+
+        expected = [
+            ("Desserts", ["apple pie", "zebra cake"]),
+            ("Test Category", ["Apfelkuchen", "Birnenkuchen", "Test Recipe", "Zwiebelkuchen"]),
+        ]
+
+        def assert_order(html):
+            soup = BeautifulSoup(html, 'html.parser')
+            self.assertEqual(
+                [entry.get_text(strip=True) for entry in soup.select('.toc-list li')],
+                [entry for name, recipes in expected for entry in [name, *recipes]],
+            )
+            self.assertEqual(
+                [(section.select_one('.chapter1-category').get_text(strip=True),
+                  [title.get_text(strip=True) for title in section.select('.recipe_title')])
+                 for section in soup.select('section.chapter')],
+                expected,
+            )
+
+        response = self.client.get(f'/data/recipes_export/{self.book.id}')
+        self.assertEqual(response.status_code, 200)
+        assert_order(response.content)
+
+        mock_weasyprint, mock_html_class, _ = _create_mock_weasyprint()
+        with patch.dict(sys.modules, {'weasyprint': mock_weasyprint}):
+            response = export(self.factory.get(f'/data/export/{self.book.id}/recipes/'), self.book.id)
+        self.assertEqual(response.status_code, 200)
+        assert_order(mock_html_class.call_args.kwargs['string'])
+
     def test_empty_book_preview_has_no_toc_entries(self):
         empty_book = RecipeBook.objects.create(name="Empty Book")
         response = self.client.get(f'/data/recipes_export/{empty_book.pk}')

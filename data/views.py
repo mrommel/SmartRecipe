@@ -160,7 +160,10 @@ def recipes_by_ingredients(request):
 
 
 def recipe_book_context(recipe_book):
-    recipe_list = list(dict.fromkeys(recipe_book.recipes()))
+    recipe_list = sorted(
+        dict.fromkeys(recipe_book.recipes()),
+        key=lambda recipe: (recipe.name.casefold(), recipe.pk),
+    )
     category_relations = RecipeCategoryRelation.objects.filter(
         recipe__in=recipe_list,
         recipeCategory__is_country=False,
