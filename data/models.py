@@ -196,6 +196,14 @@ class Recipe(models.Model):
 
 		return country_list
 
+	def books(self):
+		book_list = []
+
+		for book_relation in RecipeBookRecipeRelation.objects.filter(recipe=self):
+			book_list.append(book_relation.recipeBook)
+
+		return book_list
+
 	def thumbnail(self):
 		if self.image.name is not None:
 			return mark_safe('<img border="0" alt="" src="/media/%s" height="20" style="height: 20px;" />' % (
