@@ -1,6 +1,6 @@
-# SmartRecipe
-
 <div align="center">
+
+<h1><a href="data/static/data/images/favicon.ico"><img src="data/static/data/images/favicon-readme.png" width="40" height="40" alt="SmartRecipe S favicon"></a> SmartRecipe</h1>
 
 A personal recipe database built with Django — featuring a public-facing recipe website, ingredient search, category browsing, and PDF recipe-book export.
 
@@ -23,6 +23,7 @@ SmartRecipe is a single-app Django project that serves as a personal recipe coll
 - **Category & topic browsing** — hierarchical category tree with country flags
 - **PDF recipe-book export** — compile selected recipes into a printable PDF using WeasyPrint
 - **Django admin data entry** — full CRUD via the Django admin interface
+- **REST API** — versioned endpoints for recipes, ingredients, categories, topics, and books
 
 ## ✨ Features
 
@@ -38,6 +39,7 @@ SmartRecipe is a single-app Django project that serves as a personal recipe coll
 - **Recipe topics** — hierarchical topic classification
 - **Recipe books** — group recipes into collections for PDF export
 - **Main category marking** — flag primary categories per recipe
+- The category admin list shows recipe counts, including recipes in child categories
 
 ### Search & Discovery
 - **Ingredient search** — find recipes containing specific ingredients
@@ -50,12 +52,18 @@ SmartRecipe is a single-app Django project that serves as a personal recipe coll
 
 ### PDF Export
 - Compile a recipe book into a formatted PDF using WeasyPrint (with Prince as a fallback)
+- Recipes appear in alphabetical order in both the HTML preview and the PDF
 - Styled with custom print CSS (`data/static/data/style_print.css`)
 - Triggered via `/data/export/<book_id>/recipes/`
 
 ### Public HTML styles
 - `data/templates/base.html` and `data/static/data/css/site.css` define the shared responsive layout and blue palette.
+- The header's blue “S” is also the favicon at `data/static/data/images/favicon.ico`; public pages link to it, and `/favicon.ico` redirects to the static asset.
 - `data/static/data/css/recipe.css` styles recipe details; `data/static/data/style_print.css` styles both the book preview and its PDF.
+
+### REST API
+- `/data/api/v1/` exposes books, recipes, ingredients, ingredient types, categories, and topics via Django REST Framework.
+- Standard CRUD endpoints require model-level permissions; list responses are paginated (20 items per page), with filtering available.
 
 ## 🏗️ Architecture
 
@@ -72,7 +80,8 @@ SmartRecipe/
 │   ├── forms.py              # Custom ModelAdmin classes
 │   ├── admin.py              # Admin registration
 │   ├── templates/data/       # Public HTML templates
-│   ├── static/data/          # CSS, JS, assets
+│   ├── static/data/          # CSS, JS, assets (including the favicon)
+│   ├── tests/                # API, import, PDF export, and UI tests
 │   ├── media/                # User uploads (recipes, ingredients, categories)
 │   ├── locale/de/            # German translations
 │   ├── management/commands/  # Custom management commands
@@ -125,14 +134,14 @@ make run
 
 ### Virtual Environment
 
-The project uses a local `.venv` directory. All `make` targets automatically activate it.
+The project uses a local `.venv` directory. `make` targets run tools from that environment.
 
 ## 📋 Available Commands
 
 | Command | Description |
 |---------|-------------|
 | `make run` | Start dev server on port **8083** |
-| `make tests` | Run test suite (`python -m unittest`) |
+| `make tests` | Run the Django test suite (`manage.py test data.tests`) |
 | `make makemigrations` | Create and apply migrations |
 | `make migrate` | Apply pending migrations |
 | `make createsuperuser` | Create admin user |
@@ -151,9 +160,12 @@ The project uses a local `.venv` directory. All `make` targets automatically act
 | `/data/categories/` | `categories` | Root categories listing |
 | `/data/category/<id>/<name>.html` | `category` | Recipes in a category |
 | `/data/topic/<id>` | `topic` | Recipes in a topic |
-| `/data/recipe/import/` | `recipe_import` | Import a recipe from a URL |
+| `/data/recipe/import/` | `recipe_import` | Import a recipe from a URL or pasted text |
+| `/data/recipe/import/result/<recipe_id>/` | `recipe_import_result` | View the imported recipe |
 | `/data/recipes_export/<book_id>` | `recipes_export` | HTML preview of the selected recipe book |
 | `/data/export/<book_id>/recipes/` | `export` | Download the selected recipe book as a PDF |
+| `/data/api/v1/` | DRF router | Versioned REST API for recipe data |
+| `/favicon.ico` | redirect | Serve the favicon from `/static/data/images/favicon.ico` |
 
 ## 🌍 Internationalization
 
